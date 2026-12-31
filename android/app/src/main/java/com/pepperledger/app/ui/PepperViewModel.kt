@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.pepperledger.app.data.CatalogPepper
 import com.pepperledger.app.data.PepperRepository
 import com.pepperledger.app.util.AndroidIntegration
 import kotlinx.coroutines.Dispatchers
@@ -136,12 +137,23 @@ class PepperViewModel(application: Application) : AndroidViewModel(application) 
         zone: String,
         qrSlug: String,
         notes: String,
+        status: String = "Vegetative",
+        catalogPepper: CatalogPepper? = null,
+        customVarietyName: String = "",
+        customSpecies: String = "",
+        customShuMax: Long? = null,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
+                val varietyId: Long? = resolveOrCreateVariety(
+                    catalogPepper = catalogPepper,
+                    customVarietyName = customVarietyName,
+                    customSpecies = customSpecies,
+                    customShuMax = customShuMax,
+                )
                 repo.createPlant(
                     NewPlant(
-                        varietyId = null,
+                        varietyId = varietyId,
                         crossEventId = null,
                         label = label,
                         generation = generation,
@@ -149,7 +161,7 @@ class PepperViewModel(application: Application) : AndroidViewModel(application) 
                         locationZone = zone,
                         qrSlug = qrSlug.ifBlank { "PL-${System.currentTimeMillis()}" },
                         plantedDate = LocalDate.now().toString(),
-                        status = "active",
+                        status = status,
                         notes = notes,
                     ),
                 )
@@ -160,6 +172,48 @@ class PepperViewModel(application: Application) : AndroidViewModel(application) 
                 _state.update { it.copy(statusMessage = "Error: ${err.message}") }
             }
         }
+    }
+
+    private fun resolveOrCreateVariety(
+        catalogPepper: CatalogPepper?,
+        customVarietyName: String,
+        customSpecies: String,
+        customShuMax: Long?,
+    ): Long? {
+        val targetName = (catalogPepper?.name ?: customVarietyName).trim()
+        if (targetName.isEmpty()) return null
+
+        val existing = repo.listVarieties().firstOrNull {
+            it.name.equals(targetName, ignoreCase = true)
+        }
+        if (existing != null) return existing.id
+
+        val created = if (catalogPepper != null) {
+            repo.createVariety(
+                NewVariety(
+                    name = catalogPepper.name,
+                    species = catalogPepper.species,
+                    origin = catalogPepper.origin,
+                    heatShuMin = catalogPepper.heatShuMin,
+                    heatShuMax = catalogPepper.heatShuMax,
+                    daysToMaturity = catalogPepper.daysToMaturity,
+                    description = catalogPepper.description,
+                ),
+            )
+        } else {
+            repo.createVariety(
+                NewVariety(
+                    name = targetName,
+                    species = customSpecies.ifBlank { "Capsicum chinense" },
+                    origin = "Custom",
+                    heatShuMin = null,
+                    heatShuMax = customShuMax,
+                    daysToMaturity = null,
+                    description = "",
+                ),
+            )
+        }
+        return created.id
     }
 
     fun addPodPhenotype(

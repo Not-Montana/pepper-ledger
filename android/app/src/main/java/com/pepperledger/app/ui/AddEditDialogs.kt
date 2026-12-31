@@ -1,13 +1,38 @@
 package com.pepperledger.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,20 +40,63 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.pepperledger.app.data.CatalogPepper
+import com.pepperledger.app.data.PepperCatalog
+import com.pepperledger.app.ui.theme.GrowEmerald
+import com.pepperledger.app.ui.theme.HabaneroContainer
+import com.pepperledger.app.ui.theme.HabaneroEmber
+import com.pepperledger.app.ui.theme.HairlineBorder
+import com.pepperledger.app.ui.theme.InkMuted
+import com.pepperledger.app.ui.theme.InkPrimary
+import com.pepperledger.app.ui.theme.MossCard
+import java.text.NumberFormat
+import java.util.Locale
 
+private val PLANT_STAGES = listOf("Seedling", "Vegetative", "Flowering", "Fruiting", "Harvest")
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPlantDialog(
-    onSave: (label: String, generation: String, potSize: String, zone: String, qrSlug: String, notes: String) -> Unit,
+    onSave: (
+        label: String,
+        generation: String,
+        potSize: String,
+        zone: String,
+        qrSlug: String,
+        notes: String,
+        status: String,
+        catalogPepper: CatalogPepper?,
+        customVarietyName: String,
+        customSpecies: String,
+        customShuMax: Long?,
+    ) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var varietyQuery by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    var selectedCatalog by remember { mutableStateOf<CatalogPepper?>(null) }
+    var useCustomVariety by remember { mutableStateOf(false) }
+    var customSpecies by remember { mutableStateOf("Capsicum chinense") }
+    var customShu by remember { mutableStateOf("") }
+
     var label by remember { mutableStateOf("") }
     var generation by remember { mutableStateOf("F1") }
+    var status by remember { mutableStateOf("Seedling") }
     var potSize by remember { mutableStateOf("5 gal") }
     var zone by remember { mutableStateOf("Greenhouse A") }
     var qrSlug by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+
+    val matches = remember(varietyQuery) {
+        PepperCatalog.search(context, varietyQuery).take(25)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -38,7 +106,166 @@ fun AddPlantDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(label, { label = it }, label = { Text("Label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                ) {
+                    OutlinedTextField(
+                        value = varietyQuery,
+                        onValueChange = { q ->
+                            varietyQuery = q
+                            selectedCatalog = null
+                            useCustomVariety = false
+                            expanded = true
+                        },
+                        label = { Text("Search Variety or Type Custom") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(MenuAnchorType.PrimaryEditable),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                        modifier = Modifier.heightIn(max = 260.dp),
+                    ) {
+                        if (varietyQuery.isNotBlank() && matches.none { it.name.equals(varietyQuery.trim(), ignoreCase = true) }) {
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, tint = GrowEmerald) },
+                                text = {
+                                    Text(
+                                        "Use custom variety: \"${varietyQuery.trim()}\"",
+                                        color = GrowEmerald,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                },
+                                onClick = {
+                                    selectedCatalog = null
+                                    useCustomVariety = true
+                                    if (label.isBlank()) label = varietyQuery.trim()
+                                    expanded = false
+                                },
+                            )
+                            HorizontalDivider(color = HairlineBorder)
+                        }
+                        matches.forEach { pepper ->
+                            val shuLabel = pepper.heatShuMax?.let {
+                                NumberFormat.getIntegerInstance(Locale.US).format(it) + " SHU"
+                            }
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(pepper.name, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                                            if (shuLabel != null) {
+                                                Text(
+                                                    shuLabel,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = HabaneroEmber,
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            pepper.species,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = InkMuted,
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    selectedCatalog = pepper
+                                    useCustomVariety = false
+                                    varietyQuery = pepper.name
+                                    label = pepper.name
+                                    expanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+
+                selectedCatalog?.let { cat ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = HabaneroContainer,
+                        border = BorderStroke(1.dp, HabaneroEmber.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.LocalFireDepartment, null, tint = HabaneroEmber, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "${cat.species} • ${cat.heatShuMax?.let { NumberFormat.getIntegerInstance(Locale.US).format(it) + " SHU" } ?: "?"}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFFFD8CC),
+                                )
+                            }
+                            if (cat.daysToMaturity != null || cat.origin.isNotBlank()) {
+                                Text(
+                                    text = listOfNotNull(
+                                        cat.daysToMaturity?.let { "${it}d maturity" },
+                                        cat.origin.takeIf { it.isNotBlank() },
+                                    ).joinToString(" • "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (useCustomVariety) {
+                    OutlinedTextField(
+                        customSpecies,
+                        { customSpecies = it },
+                        label = { Text("Custom Species") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        customShu,
+                        { customShu = it },
+                        label = { Text("Est. Max SHU (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                OutlinedTextField(label, { label = it }, label = { Text("Plant Label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                Text("Growth Stage", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    PLANT_STAGES.forEach { stage ->
+                        val active = status == stage
+                        FilterChip(
+                            selected = active,
+                            onClick = { status = stage },
+                            label = { Text(stage) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MossCard,
+                                labelColor = InkMuted,
+                                selectedContainerColor = GrowEmerald,
+                                selectedLabelColor = Color(0xFF062016),
+                            ),
+                        )
+                    }
+                }
+
                 OutlinedTextField(generation, { generation = it }, label = { Text("Generation (OP, F1–F8)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(potSize, { potSize = it }, label = { Text("Pot Size") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(zone, { zone = it }, label = { Text("Location Zone") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -48,8 +275,29 @@ fun AddPlantDialog(
         },
         confirmButton = {
             Button(
-                enabled = label.isNotBlank(),
-                onClick = { onSave(label, generation, potSize, zone, qrSlug, notes) },
+                enabled = label.isNotBlank() || varietyQuery.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = HabaneroEmber),
+                onClick = {
+                    val finalLabel = label.ifBlank { varietyQuery.trim() }
+                    val customName = if (selectedCatalog == null && (useCustomVariety || varietyQuery.isNotBlank())) {
+                        varietyQuery.trim()
+                    } else {
+                        ""
+                    }
+                    onSave(
+                        finalLabel,
+                        generation,
+                        potSize,
+                        zone,
+                        qrSlug,
+                        notes,
+                        status,
+                        selectedCatalog,
+                        customName,
+                        customSpecies,
+                        customShu.replace(",", "").trim().toLongOrNull(),
+                    )
+                },
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

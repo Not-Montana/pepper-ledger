@@ -325,9 +325,21 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
 
     if (showAddPlant) {
         AddPlantDialog(
-            onSave = { label, gen, pot, zone, qr, notes ->
+            onSave = { label, gen, pot, zone, qr, notes, status, catalog, customName, customSpecies, customShu ->
                 showAddPlant = false
-                viewModel.addPlant(label, gen, pot, zone, qr, notes)
+                viewModel.addPlant(
+                    label = label,
+                    generation = gen,
+                    potSize = pot,
+                    zone = zone,
+                    qrSlug = qr,
+                    notes = notes,
+                    status = status,
+                    catalogPepper = catalog,
+                    customVarietyName = customName,
+                    customSpecies = customSpecies,
+                    customShuMax = customShu,
+                )
             },
             onDismiss = { showAddPlant = false },
         )

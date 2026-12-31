@@ -43,6 +43,11 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,10 +55,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.pepperledger.app.data.PepperCatalog
 import com.pepperledger.app.ui.theme.GrowEmerald
 import com.pepperledger.app.ui.theme.HabaneroContainer
 import com.pepperledger.app.ui.theme.HabaneroEmber
@@ -246,10 +253,21 @@ private fun OverviewTab(
     careLogs: List<CareAndEnvironmentLog>,
     onAddCrossClick: () -> Unit,
 ) {
+    val context = LocalContext.current
     val allPhotos = phenotypes.flatMap { it.photoPaths }
     val latestLog = careLogs.firstOrNull()
     val latestHeatRating = phenotypes.firstNotNullOfOrNull { it.heatRating110 }
     val shuMax = variety?.heatShuMax ?: variety?.heatShuMin ?: latestHeatRating?.let { it * 200_000L }
+
+    val lookupName = variety?.name ?: plant.label
+    var referencePhoto by remember(lookupName) {
+        mutableStateOf(PepperCatalog.cachedImageFile(context, lookupName))
+    }
+    LaunchedEffect(lookupName) {
+        if (referencePhoto == null) {
+            referencePhoto = PepperCatalog.getOrFetchWikiImage(context, lookupName)
+        }
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(bottom = 20.dp),
@@ -271,6 +289,41 @@ private fun OverviewTab(
                                 modifier = Modifier
                                     .size(width = 180.dp, height = 130.dp)
                                     .clip(RoundedCornerShape(14.dp)),
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (referencePhoto != null) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, HairlineBorder),
+                    color = MossCard,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        AsyncImage(
+                            model = referencePhoto,
+                            contentDescription = "Reference photo for $lookupName",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                                .clip(RoundedCornerShape(14.dp)),
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xCC0E1311),
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp),
+                        ) {
+                            Text(
+                                text = "Wikipedia ref photo",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkMuted,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             )
                         }
                     }
