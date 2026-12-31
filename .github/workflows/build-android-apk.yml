@@ -23,11 +23,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK & NDK r28
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK r28
-        run: sdkmanager "ndk;${{ env.NDK_VERSION }}" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android NDK r28 & SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;${{ env.NDK_VERSION }}" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Set up Rust toolchain & Android targets
         uses: dtolnay/rust-toolchain@stable
