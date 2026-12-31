@@ -6,29 +6,29 @@ uniffi::setup_scaffolding!();
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
-    #[error("database error: {message}")]
-    Database { message: String },
-    #[error("not found: {message}")]
-    NotFound { message: String },
-    #[error("validation error: {message}")]
-    Validation { message: String },
-    #[error("serialization error: {message}")]
-    Serialization { message: String },
-    #[error("pdf generation error: {message}")]
-    PdfGeneration { message: String },
-    #[error("io error: {message}")]
-    Io { message: String },
+    #[error("database error: {detail}")]
+    Database { detail: String },
+    #[error("not found: {detail}")]
+    NotFound { detail: String },
+    #[error("validation error: {detail}")]
+    Validation { detail: String },
+    #[error("serialization error: {detail}")]
+    Serialization { detail: String },
+    #[error("pdf generation error: {detail}")]
+    PdfGeneration { detail: String },
+    #[error("io error: {detail}")]
+    Io { detail: String },
 }
 
 impl From<core::PepperError> for FfiError {
     fn from(err: core::PepperError) -> Self {
         match err {
-            core::PepperError::Database(message) => FfiError::Database { message },
-            core::PepperError::NotFound(message) => FfiError::NotFound { message },
-            core::PepperError::Validation(message) => FfiError::Validation { message },
-            core::PepperError::Serialization(message) => FfiError::Serialization { message },
-            core::PepperError::PdfGeneration(message) => FfiError::PdfGeneration { message },
-            core::PepperError::Io(message) => FfiError::Io { message },
+            core::PepperError::Database(detail) => FfiError::Database { detail },
+            core::PepperError::NotFound(detail) => FfiError::NotFound { detail },
+            core::PepperError::Validation(detail) => FfiError::Validation { detail },
+            core::PepperError::Serialization(detail) => FfiError::Serialization { detail },
+            core::PepperError::PdfGeneration(detail) => FfiError::PdfGeneration { detail },
+            core::PepperError::Io(detail) => FfiError::Io { detail },
         }
     }
 }
