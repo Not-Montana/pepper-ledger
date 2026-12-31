@@ -1,0 +1,243 @@
+package com.pepperledger.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PepperLedgerApp(viewModel: PepperViewModel) {
+    val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var showQrScanner by remember { mutableStateOf(false) }
+    var cameraTargetPlantId by remember { mutableStateOf<Long?>(null) }
+    var showAddPlant by remember { mutableStateOf(false) }
+    var phenotypePlantId by remember { mutableStateOf<Long?>(null) }
+    var carePlantId by remember { mutableStateOf<Long?>(null) }
+    var seedPlantId by remember { mutableStateOf<Long?>(null) }
+    var harvestPlantId by remember { mutableStateOf<Long?>(null) }
+    var showAddCross by remember { mutableStateOf(false) }
+    var showExportMenu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.statusMessage) {
+        state.statusMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearStatus()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Pepper Ledger  •  Breeding & Phenotype Log") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                actions = {
+                    IconButton(onClick = { showQrScanner = true }) {
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Plant QR")
+                    }
+                    IconButton(onClick = { viewModel.generateAndPrintQrSheet(context, shareInstead = false) }) {
+                        Icon(Icons.Default.Print, contentDescription = "Print QR Label Sheet")
+                    }
+                    Box {
+                        IconButton(onClick = { showExportMenu = true }) {
+                            Icon(Icons.Default.Download, contentDescription = "Export & Share")
+                        }
+                        DropdownMenu(
+                            expanded = showExportMenu,
+                            onDismissRequest = { showExportMenu = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Print QR Labels (PDF)") },
+                                leadingIcon = { Icon(Icons.Default.Print, null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.generateAndPrintQrSheet(context, shareInstead = false)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Share QR Labels (PDF)") },
+                                leadingIcon = { Icon(Icons.Default.Share, null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.generateAndPrintQrSheet(context, shareInstead = true)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Export Full Backup (JSON)") },
+                                leadingIcon = { Icon(Icons.Default.Download, null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.exportAndShareJson(context)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Export Full Backup (CSV)") },
+                                leadingIcon = { Icon(Icons.Default.Download, null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.exportAndShareCsv(context)
+                                },
+                            )
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            PlantListPane(
+                plants = state.plants,
+                selectedPlantId = state.selectedPlant?.id,
+                searchQuery = state.searchQuery,
+                generationFilter = state.generationFilter,
+                zoneFilter = state.zoneFilter,
+                availableZones = state.availableZones,
+                onSearchChange = viewModel::setSearchQuery,
+                onGenerationFilterChange = viewModel::setGenerationFilter,
+                onZoneFilterChange = viewModel::setZoneFilter,
+                onSelectPlant = viewModel::selectPlant,
+                onScanQrClick = { showQrScanner = true },
+                onAddPlantClick = { showAddPlant = true },
+                modifier = Modifier.width(360.dp),
+            )
+
+            VerticalDivider(modifier = Modifier.fillMaxHeight())
+
+            PlantDetailPane(
+                state = state,
+                onSelectTab = viewModel::selectTab,
+                onOpenPodCamera = { id -> cameraTargetPlantId = id },
+                onAddPhenotypeClick = { id -> phenotypePlantId = id },
+                onAddCareClick = { id -> carePlantId = id },
+                onAddSeedLotClick = { id -> seedPlantId = id },
+                onAddHarvestClick = { id -> harvestPlantId = id },
+                onAddCrossClick = { showAddCross = true },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+
+    if (showQrScanner) {
+        QrScannerDialog(
+            onQrDetected = { slug ->
+                showQrScanner = false
+                viewModel.handleQrScanned(slug)
+            },
+            onDismiss = { showQrScanner = false },
+        )
+    }
+
+    cameraTargetPlantId?.let { pid ->
+        PodCameraDialog(
+            plantId = pid,
+            onPhotoCaptured = { path ->
+                cameraTargetPlantId = null
+                viewModel.attachPhotoToPhenotype(pid, path)
+            },
+            onDismiss = { cameraTargetPlantId = null },
+        )
+    }
+
+    if (showAddPlant) {
+        AddPlantDialog(
+            onSave = { label, gen, pot, zone, qr, notes ->
+                showAddPlant = false
+                viewModel.addPlant(label, gen, pot, zone, qr, notes)
+            },
+            onDismiss = { showAddPlant = false },
+        )
+    }
+
+    phenotypePlantId?.let { pid ->
+        AddPhenotypeDialog(
+            onSave = { colors, shape, heat, flavor ->
+                phenotypePlantId = null
+                viewModel.addPodPhenotype(pid, emptyList(), colors, shape, heat, flavor)
+            },
+            onDismiss = { phenotypePlantId = null },
+        )
+    }
+
+    carePlantId?.let { pid ->
+        AddCareLogDialog(
+            defaultZone = state.selectedPlant?.locationZone ?: "",
+            onSave = { type, temp, rh, ph, ec, mix, notes ->
+                carePlantId = null
+                viewModel.addCareLog(pid, state.selectedPlant?.locationZone ?: "", type, temp, rh, ph, ec, mix, notes)
+            },
+            onDismiss = { carePlantId = null },
+        )
+    }
+
+    seedPlantId?.let { pid ->
+        AddSeedLotDialog(
+            onSave = { code, gen, iso, count, storage ->
+                seedPlantId = null
+                viewModel.addSeedLot(pid, code, gen, iso, count, storage)
+            },
+            onDismiss = { seedPlantId = null },
+        )
+    }
+
+    harvestPlantId?.let { pid ->
+        AddHarvestDialog(
+            onSave = { code, type, pods, grams, ingredients, notes ->
+                harvestPlantId = null
+                viewModel.addHarvestBatch(pid, code, type, pods, grams, ingredients, notes)
+            },
+            onDismiss = { harvestPlantId = null },
+        )
+    }
+
+    if (showAddCross) {
+        AddCrossDialog(
+            onSave = { code, gen, tag, notes ->
+                showAddCross = false
+                viewModel.addCrossEvent(code, gen, tag, notes)
+            },
+            onDismiss = { showAddCross = false },
+        )
+    }
+}

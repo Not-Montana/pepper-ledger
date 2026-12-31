@@ -1,0 +1,23 @@
+[package]
+name = "pepper-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "pepper_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+default = []
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+pepper-core = { path = "../pepper-core" }
+uniffi.workspace = true
+thiserror.workspace = true

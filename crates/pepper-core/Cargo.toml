@@ -1,0 +1,15 @@
+[package]
+name = "pepper-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+csv.workspace = true
+qrcode.workspace = true
+printpdf.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
