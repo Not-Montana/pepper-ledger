@@ -3,14 +3,18 @@ package com.pepperledger.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Share
@@ -36,11 +40,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pepperledger.app.BuildConfig
+import com.pepperledger.app.ui.theme.GreenhousePanel
+import com.pepperledger.app.ui.theme.HabaneroEmber
+import com.pepperledger.app.ui.theme.HairlineBorder
+import com.pepperledger.app.ui.theme.InkPrimary
+import com.pepperledger.app.ui.theme.ObsidianBg
 import com.pepperledger.app.util.AppUpdater
 import com.pepperledger.app.util.ReleaseInfo
 
@@ -91,98 +102,117 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
         }
 
         Scaffold(
+            containerColor = ObsidianBg,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    navigationIcon = {
-                        if (isCompact && showDetailOnCompact) {
-                            IconButton(onClick = { showDetailOnCompact = false }) {
+                Column {
+                    TopAppBar(
+                        navigationIcon = {
+                            if (isCompact && showDetailOnCompact) {
+                                IconButton(onClick = { showDetailOnCompact = false }) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Back to plants",
+                                    )
+                                }
+                            }
+                        },
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back to plants",
+                                    Icons.Default.LocalFireDepartment,
+                                    contentDescription = null,
+                                    tint = HabaneroEmber,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (isCompact) {
+                                        "Pepper Ledger (v${BuildConfig.VERSION_NAME})"
+                                    } else {
+                                        "Pepper Ledger  •  v${BuildConfig.VERSION_NAME}"
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                        }
-                    },
-                    title = {
-                        Text(
-                            text = if (isCompact) {
-                                "Pepper Ledger (v${BuildConfig.VERSION_NAME})"
-                            } else {
-                                "Pepper Ledger  •  Breeding & Phenotype Log  (v${BuildConfig.VERSION_NAME})"
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    actions = {
-                        IconButton(onClick = { showQrScanner = true }) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Plant QR")
-                        }
-                        if (!isCompact) {
-                            IconButton(onClick = { viewModel.generateAndPrintQrSheet(context, shareInstead = false) }) {
-                                Icon(Icons.Default.Print, contentDescription = "Print QR Label Sheet")
-                            }
-                        }
-                        Box {
-                            IconButton(onClick = { showExportMenu = true }) {
-                                Icon(Icons.Default.Download, contentDescription = "Export & Share")
-                            }
-                            DropdownMenu(
-                                expanded = showExportMenu,
-                                onDismissRequest = { showExportMenu = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Print QR Labels (PDF)") },
-                                    leadingIcon = { Icon(Icons.Default.Print, null) },
-                                    onClick = {
-                                        showExportMenu = false
-                                        viewModel.generateAndPrintQrSheet(context, shareInstead = false)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Share QR Labels (PDF)") },
-                                    leadingIcon = { Icon(Icons.Default.Share, null) },
-                                    onClick = {
-                                        showExportMenu = false
-                                        viewModel.generateAndPrintQrSheet(context, shareInstead = true)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Export Full Backup (JSON)") },
-                                    leadingIcon = { Icon(Icons.Default.Download, null) },
-                                    onClick = {
-                                        showExportMenu = false
-                                        viewModel.exportAndShareJson(context)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Export Full Backup (CSV)") },
-                                    leadingIcon = { Icon(Icons.Default.Download, null) },
-                                    onClick = {
-                                        showExportMenu = false
-                                        viewModel.exportAndShareCsv(context)
-                                    },
-                                )
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text("Check for Updates") },
-                                    leadingIcon = { Icon(Icons.Default.SystemUpdate, null) },
-                                    onClick = {
-                                        showExportMenu = false
-                                        showUpdateDialog = true
-                                    },
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = GreenhousePanel,
+                            titleContentColor = InkPrimary,
+                            navigationIconContentColor = InkPrimary,
+                            actionIconContentColor = InkPrimary,
+                        ),
+                        actions = {
+                            IconButton(onClick = { showQrScanner = true }) {
+                                Icon(
+                                    Icons.Default.QrCodeScanner,
+                                    contentDescription = "Scan Plant QR",
+                                    tint = HabaneroEmber,
                                 )
                             }
-                        }
-                    },
-                )
+                            if (!isCompact) {
+                                IconButton(onClick = { viewModel.generateAndPrintQrSheet(context, shareInstead = false) }) {
+                                    Icon(Icons.Default.Print, contentDescription = "Print QR Label Sheet")
+                                }
+                            }
+                            Box {
+                                IconButton(onClick = { showExportMenu = true }) {
+                                    Icon(Icons.Default.Download, contentDescription = "Export & Share")
+                                }
+                                DropdownMenu(
+                                    expanded = showExportMenu,
+                                    onDismissRequest = { showExportMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Print QR Labels (PDF)") },
+                                        leadingIcon = { Icon(Icons.Default.Print, null) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            viewModel.generateAndPrintQrSheet(context, shareInstead = false)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Share QR Labels (PDF)") },
+                                        leadingIcon = { Icon(Icons.Default.Share, null) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            viewModel.generateAndPrintQrSheet(context, shareInstead = true)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Export Full Backup (JSON)") },
+                                        leadingIcon = { Icon(Icons.Default.Download, null) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            viewModel.exportAndShareJson(context)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Export Full Backup (CSV)") },
+                                        leadingIcon = { Icon(Icons.Default.Download, null) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            viewModel.exportAndShareCsv(context)
+                                        },
+                                    )
+                                    HorizontalDivider(color = HairlineBorder)
+                                    DropdownMenuItem(
+                                        text = { Text("Check for Updates") },
+                                        leadingIcon = { Icon(Icons.Default.SystemUpdate, null) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            startupUpdate = null
+                                            showUpdateDialog = true
+                                        },
+                                    )
+                                }
+                            }
+                        },
+                    )
+                    HorizontalDivider(color = HairlineBorder)
+                }
             },
         ) { padding ->
             if (isCompact) {
@@ -207,6 +237,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                     } else {
                         PlantListPane(
                             plants = state.plants,
+                            varieties = state.varieties,
                             selectedPlantId = state.selectedPlant?.id,
                             searchQuery = state.searchQuery,
                             generationFilter = state.generationFilter,
@@ -233,6 +264,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                 ) {
                     PlantListPane(
                         plants = state.plants,
+                        varieties = state.varieties,
                         selectedPlantId = state.selectedPlant?.id,
                         searchQuery = state.searchQuery,
                         generationFilter = state.generationFilter,
@@ -247,7 +279,10 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                         modifier = Modifier.width(360.dp),
                     )
 
-                    VerticalDivider(modifier = Modifier.fillMaxHeight())
+                    VerticalDivider(
+                        modifier = Modifier.fillMaxHeight(),
+                        color = HairlineBorder,
+                    )
 
                     PlantDetailPane(
                         state = state,

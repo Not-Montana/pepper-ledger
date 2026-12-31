@@ -1,3 +1,7 @@
 <resources>
-    <style name="Theme.PepperLedger" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.PepperLedger" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0E1311</item>
+        <item name="android:statusBarColor">#131917</item>
+        <item name="android:navigationBarColor">#0E1311</item>
+    </style>
 </resources>

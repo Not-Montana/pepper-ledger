@@ -1,5 +1,7 @@
 package com.pepperledger.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,34 +10,61 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.pepperledger.app.ui.theme.GrowEmerald
+import com.pepperledger.app.ui.theme.HabaneroContainer
+import com.pepperledger.app.ui.theme.HabaneroEmber
+import com.pepperledger.app.ui.theme.HairlineBorder
+import com.pepperledger.app.ui.theme.InkMuted
+import com.pepperledger.app.ui.theme.InkPrimary
+import com.pepperledger.app.ui.theme.MossCard
+import com.pepperledger.app.ui.theme.MossCardElevated
+import com.pepperledger.app.ui.theme.ObsidianBg
+import com.pepperledger.app.ui.theme.ScovilleAmber
+import com.pepperledger.app.ui.theme.ScovilleCrimson
 import uniffi.pepper_ffi.CareAndEnvironmentLog
 import uniffi.pepper_ffi.CrossEvent
 import uniffi.pepper_ffi.GerminationBatch
@@ -45,6 +74,10 @@ import uniffi.pepper_ffi.PodPhenotype
 import uniffi.pepper_ffi.SeedLot
 import uniffi.pepper_ffi.Variety
 import java.io.File
+import java.text.NumberFormat
+import java.util.Locale
+
+private val GROWTH_STAGES = listOf("Seedling", "Vegetative", "Flowering", "Fruiting", "Harvest")
 
 @Composable
 fun PlantDetailPane(
@@ -61,11 +94,17 @@ fun PlantDetailPane(
 ) {
     val plant = state.selectedPlant
     if (plant == null) {
-        Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(ObsidianBg)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 text = "Select a plant or scan a QR tag to view details.",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = InkMuted,
             )
         }
         return
@@ -74,31 +113,49 @@ fun PlantDetailPane(
     val variety = plant.varietyId?.let { vid -> state.varieties.firstOrNull { it.id == vid } }
     val cross = plant.crossEventId?.let { cid -> state.crossEvents.firstOrNull { it.id == cid } }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ObsidianBg),
+    ) {
         // Header strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (isCompact) 14.dp else 20.dp, vertical = 10.dp),
+                .padding(horizontal = if (isCompact) 14.dp else 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${plant.label}  (${plant.generation})",
+                    text = "${plant.label} (${plant.generation})",
                     style = if (isCompact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
+                    color = InkPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${plant.locationZone} • ${plant.potSize} • QR ${plant.qrSlug} • Planted ${plant.plantedDate}",
+                    text = listOfNotNull(
+                        variety?.species?.takeIf { it.isNotBlank() },
+                        "${plant.locationZone} • ${plant.potSize}",
+                        plant.qrSlug,
+                    ).joinToString("  •  "),
                     style = if (isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = InkMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            OutlinedButton(onClick = { onOpenPodCamera(plant.id) }) {
-                Icon(Icons.Default.CameraAlt, contentDescription = null)
+
+            OutlinedButton(
+                onClick = { onOpenPodCamera(plant.id) },
+                border = BorderStroke(1.dp, HabaneroEmber.copy(alpha = 0.7f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = HabaneroEmber),
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = if (isCompact) 12.dp else 14.dp, vertical = 8.dp),
+            ) {
+                Icon(Icons.Default.CameraAlt, contentDescription = "Pod Photo", modifier = Modifier.size(18.dp))
                 if (!isCompact) {
                     Spacer(Modifier.size(6.dp))
                     Text("Pod Photo")
@@ -106,12 +163,33 @@ fun PlantDetailPane(
             }
         }
 
-        ScrollableTabRow(selectedTabIndex = state.selectedTab.ordinal, edgePadding = if (isCompact) 8.dp else 52.dp) {
+        ScrollableTabRow(
+            selectedTabIndex = state.selectedTab.ordinal,
+            containerColor = ObsidianBg,
+            contentColor = InkPrimary,
+            edgePadding = if (isCompact) 8.dp else 20.dp,
+            indicator = { tabPositions ->
+                TabRowDefaults.SecondaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(tabPositions[state.selectedTab.ordinal]),
+                    height = 2.5.dp,
+                    color = HabaneroEmber,
+                )
+            },
+            divider = { HorizontalDivider(color = HairlineBorder) },
+        ) {
             DetailTab.entries.forEach { tab ->
+                val selected = state.selectedTab == tab
                 Tab(
-                    selected = state.selectedTab == tab,
+                    selected = selected,
                     onClick = { onSelectTab(tab) },
-                    text = { Text(tab.title, maxLines = 1) },
+                    text = {
+                        Text(
+                            text = tab.title,
+                            maxLines = 1,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) HabaneroEmber else InkMuted,
+                        )
+                    },
                 )
             }
         }
@@ -119,7 +197,7 @@ fun PlantDetailPane(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = if (isCompact) 12.dp else 20.dp, vertical = 14.dp),
         ) {
             when (state.selectedTab) {
                 DetailTab.OVERVIEW -> OverviewTab(
@@ -127,6 +205,8 @@ fun PlantDetailPane(
                     variety = variety,
                     cross = cross,
                     allCrosses = state.crossEvents,
+                    phenotypes = state.podPhenotypes,
+                    careLogs = state.careLogs,
                     onAddCrossClick = onAddCrossClick,
                 )
                 DetailTab.PHENOTYPES -> PhenotypesTab(
@@ -162,52 +242,149 @@ private fun OverviewTab(
     variety: Variety?,
     cross: CrossEvent?,
     allCrosses: List<CrossEvent>,
+    phenotypes: List<PodPhenotype>,
+    careLogs: List<CareAndEnvironmentLog>,
     onAddCrossClick: () -> Unit,
 ) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            InfoCard("Plant Record") {
-                Text("Status: ${plant.status}")
-                Text("Pot size: ${plant.potSize}")
-                Text("Zone: ${plant.locationZone}")
-                Text("Generation: ${plant.generation}")
-                Text("QR Slug: ${plant.qrSlug}")
-                if (plant.notes.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text("Notes: ${plant.notes}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val allPhotos = phenotypes.flatMap { it.photoPaths }
+    val latestLog = careLogs.firstOrNull()
+    val latestHeatRating = phenotypes.firstNotNullOfOrNull { it.heatRating110 }
+    val shuMax = variety?.heatShuMax ?: variety?.heatShuMin ?: latestHeatRating?.let { it * 200_000L }
+
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (allPhotos.isNotEmpty()) {
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(allPhotos) { path ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, HairlineBorder),
+                            color = MossCard,
+                        ) {
+                            AsyncImage(
+                                model = File(path),
+                                contentDescription = "Pod photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(width = 180.dp, height = 130.dp)
+                                    .clip(RoundedCornerShape(14.dp)),
+                            )
+                        }
+                    }
                 }
             }
         }
+
+        // SHU Heat Bar card
+        item {
+            ShuHeatBarCard(
+                shuValue = shuMax,
+                heatRating110 = latestHeatRating,
+            )
+        }
+
+        // 4-tile environment metrics row
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MetricTile(
+                    label = "pH",
+                    value = latestLog?.ph?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                    subtext = if (latestLog?.ph != null) "Latest log" else "No log yet",
+                    icon = Icons.Default.WaterDrop,
+                    accent = GrowEmerald,
+                    modifier = Modifier.weight(1f),
+                )
+                MetricTile(
+                    label = "EC",
+                    value = latestLog?.ecMs?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                    subtext = "mS/cm",
+                    icon = Icons.Default.Science,
+                    accent = ScovilleAmber,
+                    modifier = Modifier.weight(1f),
+                )
+                MetricTile(
+                    label = "Temp",
+                    value = latestLog?.tempC?.let { String.format(Locale.US, "%.1f°", it) } ?: "—",
+                    subtext = "°C",
+                    icon = Icons.Default.Thermostat,
+                    accent = HabaneroEmber,
+                    modifier = Modifier.weight(1f),
+                )
+                MetricTile(
+                    label = "RH",
+                    value = latestLog?.humidityPct?.let { String.format(Locale.US, "%.0f%%", it) } ?: "—",
+                    subtext = "Humidity",
+                    icon = Icons.Default.WaterDrop,
+                    accent = Color(0xFF38BDF8),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        // Growth Stage Timeline
+        item {
+            GrowthStageTimelineCard(status = plant.status)
+        }
+
+        item {
+            InfoCard("Plant Record") {
+                Text("Status: ${plant.status}", color = InkPrimary)
+                Text("Pot size: ${plant.potSize}  •  Zone: ${plant.locationZone}", color = InkMuted)
+                Text("Planted: ${plant.plantedDate}  •  QR: ${plant.qrSlug}", color = InkMuted)
+                if (plant.notes.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(plant.notes, color = InkPrimary)
+                }
+            }
+        }
+
         if (variety != null) {
             item {
                 InfoCard("Variety: ${variety.name}") {
-                    Text("Species: ${variety.species}")
-                    Text("Origin: ${variety.origin}")
-                    Text("Heat (SHU): ${variety.heatShuMin ?: "?"} – ${variety.heatShuMax ?: "?"}")
-                    Text("Days to maturity: ${variety.daysToMaturity ?: "?"}")
-                    if (variety.description.isNotBlank()) Text(variety.description)
+                    Text("Species: ${variety.species}  •  Origin: ${variety.origin}", color = InkMuted)
+                    Text(
+                        "Heat (SHU): ${variety.heatShuMin ?: "?"} – ${variety.heatShuMax ?: "?"}  •  Maturity: ${variety.daysToMaturity ?: "?"} days",
+                        color = InkMuted,
+                    )
+                    if (variety.description.isNotBlank()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(variety.description, color = InkPrimary)
+                    }
                 }
             }
         }
+
         item {
             InfoCard(
                 title = if (cross != null) "Parentage Cross: ${cross.code}" else "Cross Events (F1–F8)",
                 action = {
-                    OutlinedButton(onClick = onAddCrossClick) {
-                        Icon(Icons.Default.Add, contentDescription = null)
+                    OutlinedButton(
+                        onClick = onAddCrossClick,
+                        border = BorderStroke(1.dp, GrowEmerald.copy(alpha = 0.6f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GrowEmerald),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("Log Cross")
                     }
                 },
             ) {
                 if (cross != null) {
-                    Text("Target generation: ${cross.targetGeneration}  •  Blossom tag: ${cross.blossomTag}")
-                    Text("Date: ${cross.crossDate}  •  Fruit set: ${if (cross.fruitSet) "Yes" else "Pending"}")
-                    Text("Notes: ${cross.notes}")
+                    Text("Target generation: ${cross.targetGeneration}  •  Blossom tag: ${cross.blossomTag}", color = InkPrimary)
+                    Text("Date: ${cross.crossDate}  •  Fruit set: ${if (cross.fruitSet) "Yes" else "Pending"}", color = InkMuted)
+                    if (cross.notes.isNotBlank()) Text(cross.notes, color = InkMuted)
                 } else if (allCrosses.isEmpty()) {
-                    Text("No cross events recorded yet.")
+                    Text("No cross events recorded yet.", color = InkMuted)
                 } else {
                     allCrosses.take(5).forEach { c ->
-                        Text("• ${c.code} (${c.targetGeneration}) — Tag ${c.blossomTag} [${c.crossDate}]")
+                        Text("• ${c.code} (${c.targetGeneration}) — Tag ${c.blossomTag} [${c.crossDate}]", color = InkMuted)
                     }
                 }
             }
@@ -216,31 +393,230 @@ private fun OverviewTab(
 }
 
 @Composable
+private fun ShuHeatBarCard(
+    shuValue: Long?,
+    heatRating110: Long?,
+) {
+    val maxScale = 2_200_000f
+    val fraction = when {
+        shuValue != null -> (shuValue.toFloat() / maxScale).coerceIn(0.05f, 1f)
+        heatRating110 != null -> (heatRating110.toFloat() / 10f).coerceIn(0.05f, 1f)
+        else -> 0.08f
+    }
+    val labelText = when {
+        shuValue != null -> {
+            val formatted = NumberFormat.getIntegerInstance(Locale.US).format(shuValue)
+            val tier = when {
+                shuValue >= 1_000_000 -> "Superhot"
+                shuValue >= 350_000 -> "Extremely Hot"
+                shuValue >= 100_000 -> "Very Hot"
+                shuValue >= 30_000 -> "Hot"
+                else -> "Mild–Medium"
+            }
+            "$formatted SHU ($tier)"
+        }
+        heatRating110 != null -> "Heat Rating $heatRating110 / 10"
+        else -> "Heat data not recorded yet"
+    }
+
+    InfoCard("SHU Heat Bar", icon = Icons.Default.LocalFireDepartment, iconTint = HabaneroEmber) {
+        Spacer(Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(26.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(Color(0xFF281A16)),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(ScovilleAmber, HabaneroEmber, ScovilleCrimson),
+                        ),
+                    ),
+            )
+            Text(
+                text = labelText,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetricTile(
+    label: String,
+    value: String,
+    subtext: String,
+    icon: ImageVector,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MossCard,
+        border = BorderStroke(1.dp, HairlineBorder),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary,
+                maxLines = 1,
+            )
+            Text(
+                text = subtext,
+                style = MaterialTheme.typography.labelSmall,
+                color = accent.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GrowthStageTimelineCard(status: String) {
+    val normalized = status.lowercase(Locale.US)
+    val activeIndex = when {
+        normalized.contains("harvest") || normalized.contains("ripe") -> 4
+        normalized.contains("fruit") || normalized.contains("pod") -> 3
+        normalized.contains("flower") || normalized.contains("bloom") -> 2
+        normalized.contains("veg") || normalized.contains("active") || normalized.contains("grow") -> 1
+        else -> 0
+    }
+
+    InfoCard("Growth Stage", icon = Icons.Default.Timeline, iconTint = GrowEmerald) {
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GROWTH_STAGES.forEachIndexed { idx, stage ->
+                val done = idx < activeIndex
+                val current = idx == activeIndex
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(2.dp)
+                                .background(
+                                    if (idx == 0) Color.Transparent
+                                    else if (idx <= activeIndex) GrowEmerald
+                                    else HairlineBorder,
+                                ),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(if (current) 12.dp else 9.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        current -> HabaneroEmber
+                                        done -> GrowEmerald
+                                        else -> HairlineBorder
+                                    },
+                                ),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(2.dp)
+                                .background(
+                                    if (idx == GROWTH_STAGES.lastIndex) Color.Transparent
+                                    else if (idx < activeIndex) GrowEmerald
+                                    else HairlineBorder,
+                                ),
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stage,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+                        color = if (current) InkPrimary else InkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun PhenotypesTab(
     plantId: Long,
     phenotypes: List<PodPhenotype>,
     onAddPhenotypeClick: (Long) -> Unit,
     onOpenPodCamera: (Long) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onAddPhenotypeClick(plantId) }) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = { onAddPhenotypeClick(plantId) },
+                colors = ButtonDefaults.buttonColors(containerColor = HabaneroEmber),
+                shape = RoundedCornerShape(10.dp),
+            ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(Modifier.size(6.dp))
                 Text("Add Phenotype")
             }
-            OutlinedButton(onClick = { onOpenPodCamera(plantId) }) {
+            OutlinedButton(
+                onClick = { onOpenPodCamera(plantId) },
+                border = BorderStroke(1.dp, GrowEmerald.copy(alpha = 0.7f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = GrowEmerald),
+                shape = RoundedCornerShape(10.dp),
+            ) {
                 Icon(Icons.Default.CameraAlt, contentDescription = null)
                 Spacer(Modifier.size(6.dp))
                 Text("Capture Pod Photo")
             }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             items(phenotypes, key = { it.id }) { pod ->
                 InfoCard("Pod Observation • ${pod.recordedDate}") {
-                    Text("Color transitions: ${pod.colorTransitions}")
-                    Text("Shape: ${pod.shape}  •  Heat: ${pod.heatRating110 ?: "-"}/10")
-                    if (pod.flavorNotes.isNotBlank()) Text("Flavor: ${pod.flavorNotes}")
+                    Text("Color transitions: ${pod.colorTransitions}", color = InkPrimary)
+                    Text("Shape: ${pod.shape}  •  Heat: ${pod.heatRating110 ?: "-"}/10", color = InkMuted)
+                    if (pod.flavorNotes.isNotBlank()) Text("Flavor: ${pod.flavorNotes}", color = InkMuted)
                     if (pod.photoPaths.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -249,7 +625,9 @@ private fun PhenotypesTab(
                                     model = File(path),
                                     contentDescription = "Pod photo",
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(110.dp),
+                                    modifier = Modifier
+                                        .size(110.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
                                 )
                             }
                         }
@@ -267,20 +645,31 @@ private fun SeedsTab(
     germinationBatches: List<GerminationBatch>,
     onAddSeedLotClick: (Long) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = { onAddSeedLotClick(plantId) }) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(
+            onClick = { onAddSeedLotClick(plantId) },
+            colors = ButtonDefaults.buttonColors(containerColor = HabaneroEmber),
+            shape = RoundedCornerShape(10.dp),
+        ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(Modifier.size(6.dp))
             Text("New Seed Lot")
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             items(seedLots, key = { it.id }) { lot ->
                 val batches = germinationBatches.filter { it.seedLotId == lot.id }
                 InfoCard("Lot ${lot.lotCode} (${lot.generation})") {
-                    Text("Count: ${lot.seedCount} • Isolation: ${lot.isolationMethod} • Storage: ${lot.storageLocation}")
-                    if (lot.viabilityPct != null) Text("Viability: ${lot.viabilityPct}%")
+                    Text("Count: ${lot.seedCount} • Isolation: ${lot.isolationMethod} • Storage: ${lot.storageLocation}", color = InkPrimary)
+                    if (lot.viabilityPct != null) Text("Viability: ${lot.viabilityPct}%", color = GrowEmerald)
                     batches.forEach { b ->
-                        Text("  ↳ Germ ${b.batchCode}: ${b.seedsSprouted}/${b.seedsSown} sprouted (${b.method}, ${b.tempC ?: "-"}°C)")
+                        Text(
+                            "  ↳ Germ ${b.batchCode}: ${b.seedsSprouted}/${b.seedsSown} sprouted (${b.method}, ${b.tempC ?: "-"}°C)",
+                            color = InkMuted,
+                        )
                     }
                 }
             }
@@ -294,18 +683,29 @@ private fun CareTab(
     logs: List<CareAndEnvironmentLog>,
     onAddCareClick: (Long) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = { onAddCareClick(plantId) }) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(
+            onClick = { onAddCareClick(plantId) },
+            colors = ButtonDefaults.buttonColors(containerColor = HabaneroEmber),
+            shape = RoundedCornerShape(10.dp),
+        ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(Modifier.size(6.dp))
             Text("Log Care / Environment")
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             items(logs, key = { it.id }) { log ->
                 InfoCard("${log.logType.uppercase()} • ${log.loggedAt.take(16)}") {
-                    Text("Temp: ${log.tempC ?: "-"}°C • RH: ${log.humidityPct ?: "-"}% • pH: ${log.ph ?: "-"} • EC: ${log.ecMs ?: "-"} mS")
-                    if (log.nutrientMix.isNotBlank()) Text("Nutrients: ${log.nutrientMix}")
-                    if (log.notes.isNotBlank()) Text("Notes: ${log.notes}")
+                    Text(
+                        "Temp: ${log.tempC ?: "-"}°C • RH: ${log.humidityPct ?: "-"}% • pH: ${log.ph ?: "-"} • EC: ${log.ecMs ?: "-"} mS",
+                        color = InkPrimary,
+                    )
+                    if (log.nutrientMix.isNotBlank()) Text("Nutrients: ${log.nutrientMix}", color = GrowEmerald)
+                    if (log.notes.isNotBlank()) Text("Notes: ${log.notes}", color = InkMuted)
                 }
             }
         }
@@ -318,19 +718,27 @@ private fun HarvestTab(
     batches: List<HarvestAndSauceBatch>,
     onAddHarvestClick: (Long) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = { onAddHarvestClick(plantId) }) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(
+            onClick = { onAddHarvestClick(plantId) },
+            colors = ButtonDefaults.buttonColors(containerColor = HabaneroEmber),
+            shape = RoundedCornerShape(10.dp),
+        ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(Modifier.size(6.dp))
             Text("Log Harvest / Sauce Batch")
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             items(batches, key = { it.id }) { b ->
                 InfoCard("${b.batchCode} • ${b.batchType} (${b.harvestDate})") {
-                    Text("Pods: ${b.podCount} • Weight: ${b.weightGrams} g • Bottles: ${b.bottlesYielded ?: "-"}")
-                    if (b.finalPh != null) Text("Final pH: ${b.finalPh} • Ferment: ${b.fermentationDays ?: 0} days")
-                    if (b.ingredients.isNotBlank()) Text("Ingredients: ${b.ingredients}")
-                    if (b.tastingNotes.isNotBlank()) Text("Tasting: ${b.tastingNotes}")
+                    Text("Pods: ${b.podCount} • Weight: ${b.weightGrams} g • Bottles: ${b.bottlesYielded ?: "-"}", color = InkPrimary)
+                    if (b.finalPh != null) Text("Final pH: ${b.finalPh} • Ferment: ${b.fermentationDays ?: 0} days", color = GrowEmerald)
+                    if (b.ingredients.isNotBlank()) Text("Ingredients: ${b.ingredients}", color = InkMuted)
+                    if (b.tastingNotes.isNotBlank()) Text("Tasting: ${b.tastingNotes}", color = InkMuted)
                 }
             }
         }
@@ -340,13 +748,16 @@ private fun HarvestTab(
 @Composable
 private fun InfoCard(
     title: String,
+    icon: ImageVector? = null,
+    iconTint: Color = GrowEmerald,
     action: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MossCard,
+        border = BorderStroke(1.dp, HairlineBorder),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -354,10 +765,14 @@ private fun InfoCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+                }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
+                    color = InkPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 action?.invoke()

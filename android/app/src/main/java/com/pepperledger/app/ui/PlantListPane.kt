@@ -1,46 +1,68 @@
 package com.pepperledger.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pepperledger.app.ui.theme.GreenhousePanel
+import com.pepperledger.app.ui.theme.GrowEmerald
+import com.pepperledger.app.ui.theme.HabaneroContainer
+import com.pepperledger.app.ui.theme.HabaneroEmber
+import com.pepperledger.app.ui.theme.HairlineBorder
+import com.pepperledger.app.ui.theme.InkMuted
+import com.pepperledger.app.ui.theme.InkPrimary
+import com.pepperledger.app.ui.theme.MossCard
+import com.pepperledger.app.ui.theme.MossCardElevated
 import uniffi.pepper_ffi.Plant
+import uniffi.pepper_ffi.Variety
+import java.text.NumberFormat
+import java.util.Locale
 
 private val GENERATIONS = listOf("OP", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8")
 
 @Composable
 fun PlantListPane(
     plants: List<Plant>,
+    varieties: List<Variety> = emptyList(),
     selectedPlantId: Long?,
     searchQuery: String,
     generationFilter: String?,
@@ -54,15 +76,16 @@ fun PlantListPane(
     onAddPlantClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val varietyMap = varieties.associateBy { it.id }
+
     Surface(
         modifier = modifier.fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        tonalElevation = 1.dp,
+        color = GreenhousePanel,
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "header") {
                 Column {
@@ -71,17 +94,42 @@ fun PlantListPane(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(
-                            text = "Plants (${plants.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Plants",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MossCardElevated,
+                                border = BorderStroke(1.dp, HairlineBorder),
+                            ) {
+                                Text(
+                                    text = "${plants.size}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = GrowEmerald,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
                         Row {
                             IconButton(onClick = onScanQrClick) {
-                                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan QR")
+                                Icon(
+                                    Icons.Default.QrCodeScanner,
+                                    contentDescription = "Scan QR",
+                                    tint = HabaneroEmber,
+                                )
                             }
                             IconButton(onClick = onAddPlantClick) {
-                                Icon(Icons.Default.Add, contentDescription = "Add Plant")
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = "Add Plant",
+                                    tint = GrowEmerald,
+                                )
                             }
                         }
                     }
@@ -89,13 +137,23 @@ fun PlantListPane(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchChange,
-                        placeholder = { Text("Search label, zone, QR…") },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        placeholder = { Text("Search plants, zones, QR…", color = InkMuted) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = InkMuted) },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MossCard,
+                            unfocusedContainerColor = MossCard,
+                            focusedBorderColor = HabaneroEmber,
+                            unfocusedBorderColor = HairlineBorder,
+                            focusedTextColor = InkPrimary,
+                            unfocusedTextColor = InkPrimary,
+                            cursorColor = HabaneroEmber,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     Row(
                         modifier = Modifier
@@ -103,18 +161,18 @@ fun PlantListPane(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        FilterChip(
+                        EmberFilterChip(
+                            label = "All Gen",
                             selected = generationFilter == null,
                             onClick = { onGenerationFilterChange(null) },
-                            label = { Text("All Gen") },
                         )
                         GENERATIONS.forEach { gen ->
-                            FilterChip(
+                            EmberFilterChip(
+                                label = gen,
                                 selected = generationFilter == gen,
                                 onClick = {
                                     onGenerationFilterChange(if (generationFilter == gen) null else gen)
                                 },
-                                label = { Text(gen) },
                             )
                         }
                     }
@@ -127,16 +185,18 @@ fun PlantListPane(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            FilterChip(
+                            EmberFilterChip(
+                                label = "All Zones",
                                 selected = zoneFilter == null,
                                 onClick = { onZoneFilterChange(null) },
-                                label = { Text("All Zones") },
+                                useEmerald = true,
                             )
                             availableZones.forEach { zone ->
-                                FilterChip(
+                                EmberFilterChip(
+                                    label = zone,
                                     selected = zoneFilter == zone,
                                     onClick = { onZoneFilterChange(if (zoneFilter == zone) null else zone) },
-                                    label = { Text(zone) },
+                                    useEmerald = true,
                                 )
                             }
                         }
@@ -146,53 +206,184 @@ fun PlantListPane(
 
             items(plants, key = { it.id }) { plant ->
                 val selected = plant.id == selectedPlantId
-                Card(
+                val variety = plant.varietyId?.let { varietyMap[it] }
+                val shuText = formatShuBadge(variety)
+
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable { onSelectPlant(plant.id) },
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        },
-                    ),
-                    elevation = CardDefaults.cardElevation(
-                        defaultElevation = if (selected) 3.dp else 1.dp,
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selected) MossCardElevated else MossCard,
+                    border = BorderStroke(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = if (selected) HabaneroEmber else HairlineBorder,
                     ),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = plant.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (variety != null) {
+                                    Text(
+                                        text = variety.species.ifBlank { variety.name },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) HabaneroContainer else Color(0xFF232E2A),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) HabaneroEmber.copy(alpha = 0.6f) else HairlineBorder,
+                                ),
+                            ) {
+                                Text(
+                                    text = plant.generation,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) HabaneroEmber else InkPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (shuText != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = HabaneroContainer,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            Icons.Default.LocalFireDepartment,
+                                            contentDescription = null,
+                                            tint = HabaneroEmber,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                        Spacer(Modifier.width(3.dp))
+                                        Text(
+                                            text = shuText,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFFFFB599),
+                                        )
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color(0xFF222D28),
+                            ) {
+                                Text(
+                                    text = plant.locationZone,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(GrowEmerald),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "${plant.status}  •  ${plant.potSize}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted,
+                                )
+                            }
                             Text(
-                                text = plant.label,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                text = plant.qrSlug,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = GrowEmerald.copy(alpha = 0.85f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            )
-                            SuggestionChip(
-                                onClick = { onSelectPlant(plant.id) },
-                                label = { Text(plant.generation) },
                             )
                         }
-                        Text(
-                            text = "${plant.locationZone}  •  ${plant.potSize}  •  ${plant.status}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = "QR: ${plant.qrSlug}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun EmberFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    useEmerald: Boolean = false,
+) {
+    val activeColor = if (useEmerald) GrowEmerald else HabaneroEmber
+    val activeTextColor = if (useEmerald) Color(0xFF062016) else Color.White
+
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Text(
+                text = label,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            )
+        },
+        shape = RoundedCornerShape(10.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MossCard,
+            labelColor = InkMuted,
+            selectedContainerColor = activeColor,
+            selectedLabelColor = activeTextColor,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = HairlineBorder,
+            selectedBorderColor = activeColor,
+        ),
+    )
+}
+
+private fun formatShuBadge(variety: Variety?): String? {
+    val shu = variety?.heatShuMax ?: variety?.heatShuMin ?: return null
+    val formatted = NumberFormat.getIntegerInstance(Locale.US).format(shu)
+    return "$formatted SHU"
 }

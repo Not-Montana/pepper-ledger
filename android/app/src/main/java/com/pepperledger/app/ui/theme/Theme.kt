@@ -1,41 +1,54 @@
 package com.pepperledger.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val ChiliRed = Color(0xFFB83227)
-val ChiliContainer = Color(0xFFFBE7E5)
-val LeafGreen = Color(0xFF2E6F40)
-val LeafContainer = Color(0xFFE4F2E7)
-val AmberGold = Color(0xFFD97706)
-val WarmSurface = Color(0xFFFAF7F2)
-val WarmCard = Color(0xFFFFFFFF)
-val EspressoInk = Color(0xFF231917)
+// Dark Greenhouse Pro palette
+val ObsidianBg = Color(0xFF0E1311)
+val GreenhousePanel = Color(0xFF131917)
+val MossCard = Color(0xFF1A221F)
+val MossCardElevated = Color(0xFF202A26)
+val HairlineBorder = Color(0xFF283530)
 
-private val PepperLightColors = lightColorScheme(
-    primary = ChiliRed,
-    onPrimary = Color.White,
-    primaryContainer = ChiliContainer,
-    onPrimaryContainer = Color(0xFF4B100B),
-    secondary = LeafGreen,
-    onSecondary = Color.White,
-    secondaryContainer = LeafContainer,
-    onSecondaryContainer = Color(0xFF0E2F18),
-    tertiary = AmberGold,
-    background = WarmSurface,
-    onBackground = EspressoInk,
-    surface = WarmSurface,
-    onSurface = EspressoInk,
-    surfaceVariant = Color(0xFFF0EAE1),
-    onSurfaceVariant = Color(0xFF564743),
+val HabaneroEmber = Color(0xFFFF5E2B)
+val HabaneroContainer = Color(0xFF3A1D13)
+val GrowEmerald = Color(0xFF34D399)
+val GrowEmeraldContainer = Color(0xFF113126)
+val ScovilleAmber = Color(0xFFF59E0B)
+val ScovilleCrimson = Color(0xFFEF4444)
+
+val InkPrimary = Color(0xFFF2F5F3)
+val InkMuted = Color(0xFF95A59E)
+
+private val PepperDarkColors = darkColorScheme(
+    primary = HabaneroEmber,
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = HabaneroContainer,
+    onPrimaryContainer = Color(0xFFFFD8CC),
+    secondary = GrowEmerald,
+    onSecondary = Color(0xFF062016),
+    secondaryContainer = GrowEmeraldContainer,
+    onSecondaryContainer = Color(0xFFA7F3D0),
+    tertiary = ScovilleAmber,
+    onTertiary = Color(0xFF241600),
+    background = ObsidianBg,
+    onBackground = InkPrimary,
+    surface = GreenhousePanel,
+    onSurface = InkPrimary,
+    surfaceVariant = MossCard,
+    onSurfaceVariant = InkMuted,
+    outline = HairlineBorder,
+    outlineVariant = Color(0xFF1F2A26),
+    error = ScovilleCrimson,
+    onError = Color.White,
 )
 
 @Composable
 fun PepperLedgerTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = PepperLightColors,
+        colorScheme = PepperDarkColors,
         content = content,
     )
 }
