@@ -25,11 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Grain
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -82,6 +83,8 @@ import uniffi.pepper_ffi.SeedLot
 import uniffi.pepper_ffi.Variety
 import java.io.File
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val GROWTH_STAGES = listOf("Seedling", "Vegetative", "Flowering", "Fruiting", "Harvest")
@@ -213,7 +216,9 @@ fun PlantDetailPane(
                     cross = cross,
                     allCrosses = state.crossEvents,
                     phenotypes = state.podPhenotypes,
-                    careLogs = state.careLogs,
+                    seedLotsCount = state.seedLots.size,
+                    harvestCount = state.harvestBatches.size,
+                    isCompact = isCompact,
                     onAddCrossClick = onAddCrossClick,
                 )
                 DetailTab.PHENOTYPES -> PhenotypesTab(
@@ -250,14 +255,18 @@ private fun OverviewTab(
     cross: CrossEvent?,
     allCrosses: List<CrossEvent>,
     phenotypes: List<PodPhenotype>,
-    careLogs: List<CareAndEnvironmentLog>,
+    seedLotsCount: Int,
+    harvestCount: Int,
+    isCompact: Boolean,
     onAddCrossClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val allPhotos = phenotypes.flatMap { it.photoPaths }
-    val latestLog = careLogs.firstOrNull()
     val latestHeatRating = phenotypes.firstNotNullOfOrNull { it.heatRating110 }
     val shuMax = variety?.heatShuMax ?: variety?.heatShuMin ?: latestHeatRating?.let { it * 200_000L }
+    val daysGrown = runCatching {
+        ChronoUnit.DAYS.between(LocalDate.parse(plant.plantedDate), LocalDate.now()).coerceAtLeast(0)
+    }.getOrNull()
 
     val lookupName = variety?.name ?: plant.label
     var referencePhoto by remember(lookupName) {
@@ -280,14 +289,17 @@ private fun OverviewTab(
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, HairlineBorder),
-                            color = MossCard,
+                            color = Color(0xFF101513),
                         ) {
                             AsyncImage(
                                 model = File(path),
                                 contentDescription = "Pod photo",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(width = 180.dp, height = 130.dp)
+                                    .size(
+                                        width = if (isCompact) 220.dp else 260.dp,
+                                        height = if (isCompact) 200.dp else 240.dp,
+                                    )
                                     .clip(RoundedCornerShape(14.dp)),
                             )
                         }
@@ -299,25 +311,26 @@ private fun OverviewTab(
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, HairlineBorder),
-                    color = MossCard,
+                    color = Color(0xFF101513),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         AsyncImage(
                             model = referencePhoto,
                             contentDescription = "Reference photo for $lookupName",
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(160.dp)
-                                .clip(RoundedCornerShape(14.dp)),
+                                .height(if (isCompact) 260.dp else 320.dp)
+                                .padding(6.dp)
+                                .clip(RoundedCornerShape(12.dp)),
                         )
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = Color(0xCC0E1311),
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(8.dp),
+                                .padding(10.dp),
                         ) {
                             Text(
                                 text = "Wikipedia ref photo",
@@ -339,41 +352,41 @@ private fun OverviewTab(
             )
         }
 
-        // 4-tile environment metrics row
+        // Practical grower summary row (no probe-only readings)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MetricTile(
-                    label = "pH",
-                    value = latestLog?.ph?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                    subtext = if (latestLog?.ph != null) "Latest log" else "No log yet",
-                    icon = Icons.Default.WaterDrop,
+                    label = "Days",
+                    value = daysGrown?.toString() ?: "—",
+                    subtext = "Grown",
+                    icon = Icons.Default.CalendarToday,
                     accent = GrowEmerald,
                     modifier = Modifier.weight(1f),
                 )
                 MetricTile(
-                    label = "EC",
-                    value = latestLog?.ecMs?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                    subtext = "mS/cm",
-                    icon = Icons.Default.Science,
-                    accent = ScovilleAmber,
-                    modifier = Modifier.weight(1f),
-                )
-                MetricTile(
-                    label = "Temp",
-                    value = latestLog?.tempC?.let { String.format(Locale.US, "%.1f°", it) } ?: "—",
-                    subtext = "°C",
-                    icon = Icons.Default.Thermostat,
+                    label = "Pods",
+                    value = phenotypes.size.toString(),
+                    subtext = "Logged",
+                    icon = Icons.Default.PhotoLibrary,
                     accent = HabaneroEmber,
                     modifier = Modifier.weight(1f),
                 )
                 MetricTile(
-                    label = "RH",
-                    value = latestLog?.humidityPct?.let { String.format(Locale.US, "%.0f%%", it) } ?: "—",
-                    subtext = "Humidity",
-                    icon = Icons.Default.WaterDrop,
+                    label = "Seeds",
+                    value = seedLotsCount.toString(),
+                    subtext = "Lots",
+                    icon = Icons.Default.Grain,
+                    accent = ScovilleAmber,
+                    modifier = Modifier.weight(1f),
+                )
+                MetricTile(
+                    label = "Harvest",
+                    value = harvestCount.toString(),
+                    subtext = "Batches",
+                    icon = Icons.Default.Inventory2,
                     accent = Color(0xFF38BDF8),
                     modifier = Modifier.weight(1f),
                 )
