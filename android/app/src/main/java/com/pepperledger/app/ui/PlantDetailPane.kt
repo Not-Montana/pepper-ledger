@@ -3,6 +3,9 @@ package com.pepperledger.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import uniffi.pepper_ffi.CareAndEnvironmentLog
@@ -45,6 +49,7 @@ import java.io.File
 @Composable
 fun PlantDetailPane(
     state: PepperUiState,
+    isCompact: Boolean = false,
     onSelectTab: (DetailTab) -> Unit,
     onOpenPodCamera: (Long) -> Unit,
     onAddPhenotypeClick: (Long) -> Unit,
@@ -56,7 +61,7 @@ fun PlantDetailPane(
 ) {
     val plant = state.selectedPlant
     if (plant == null) {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Text(
                 text = "Select a plant or scan a QR tag to view details.",
                 style = MaterialTheme.typography.titleMedium,
@@ -74,35 +79,39 @@ fun PlantDetailPane(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = if (isCompact) 14.dp else 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${plant.label}  (${plant.generation})",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = if (isCompact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${plant.locationZone} • ${plant.potSize} • QR ${plant.qrSlug} • Planted ${plant.plantedDate}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             OutlinedButton(onClick = { onOpenPodCamera(plant.id) }) {
                 Icon(Icons.Default.CameraAlt, contentDescription = null)
-                Spacer(Modifier.size(6.dp))
-                Text("Pod Photo")
+                if (!isCompact) {
+                    Spacer(Modifier.size(6.dp))
+                    Text("Pod Photo")
+                }
             }
         }
 
-        ScrollableTabRow(selectedTabIndex = state.selectedTab.ordinal) {
+        ScrollableTabRow(selectedTabIndex = state.selectedTab.ordinal, edgePadding = if (isCompact) 8.dp else 52.dp) {
             DetailTab.entries.forEach { tab ->
                 Tab(
                     selected = state.selectedTab == tab,
                     onClick = { onSelectTab(tab) },
-                    text = { Text(tab.title) },
+                    text = { Text(tab.title, maxLines = 1) },
                 )
             }
         }
@@ -342,10 +351,15 @@ private fun InfoCard(
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
                 action?.invoke()
             }
             content()

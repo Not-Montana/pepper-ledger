@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import uniffi.pepper_ffi.Plant
 
@@ -57,130 +59,137 @@ fun PlantListPane(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         tonalElevation = 1.dp,
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Plants (${plants.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Row {
-                    IconButton(onClick = onScanQrClick) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan QR")
-                    }
-                    IconButton(onClick = onAddPlantClick) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Plant")
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
-                placeholder = { Text("Search label, zone, QR…") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                FilterChip(
-                    selected = generationFilter == null,
-                    onClick = { onGenerationFilterChange(null) },
-                    label = { Text("All Gen") },
-                )
-                GENERATIONS.forEach { gen ->
-                    FilterChip(
-                        selected = generationFilter == gen,
-                        onClick = {
-                            onGenerationFilterChange(if (generationFilter == gen) null else gen)
-                        },
-                        label = { Text(gen) },
-                    )
-                }
-            }
-
-            if (availableZones.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    FilterChip(
-                        selected = zoneFilter == null,
-                        onClick = { onZoneFilterChange(null) },
-                        label = { Text("All Zones") },
-                    )
-                    availableZones.forEach { zone ->
-                        FilterChip(
-                            selected = zoneFilter == zone,
-                            onClick = { onZoneFilterChange(if (zoneFilter == zone) null else zone) },
-                            label = { Text(zone) },
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "header") {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Plants (${plants.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                         )
+                        Row {
+                            IconButton(onClick = onScanQrClick) {
+                                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan QR")
+                            }
+                            IconButton(onClick = onAddPlantClick) {
+                                Icon(Icons.Default.Add, contentDescription = "Add Plant")
+                            }
+                        }
                     }
-                }
-            }
 
-            Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchChange,
+                        placeholder = { Text("Search label, zone, QR…") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(plants, key = { it.id }) { plant ->
-                    val selected = plant.id == selectedPlantId
-                    Card(
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelectPlant(plant.id) },
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (selected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        ),
-                        elevation = CardDefaults.cardElevation(
-                            defaultElevation = if (selected) 3.dp else 1.dp,
-                        ),
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = plant.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                SuggestionChip(
-                                    onClick = { onSelectPlant(plant.id) },
-                                    label = { Text(plant.generation) },
-                                )
-                            }
-                            Text(
-                                text = "${plant.locationZone}  •  ${plant.potSize}  •  ${plant.status}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = "QR: ${plant.qrSlug}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary,
+                        FilterChip(
+                            selected = generationFilter == null,
+                            onClick = { onGenerationFilterChange(null) },
+                            label = { Text("All Gen") },
+                        )
+                        GENERATIONS.forEach { gen ->
+                            FilterChip(
+                                selected = generationFilter == gen,
+                                onClick = {
+                                    onGenerationFilterChange(if (generationFilter == gen) null else gen)
+                                },
+                                label = { Text(gen) },
                             )
                         }
+                    }
+
+                    if (availableZones.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            FilterChip(
+                                selected = zoneFilter == null,
+                                onClick = { onZoneFilterChange(null) },
+                                label = { Text("All Zones") },
+                            )
+                            availableZones.forEach { zone ->
+                                FilterChip(
+                                    selected = zoneFilter == zone,
+                                    onClick = { onZoneFilterChange(if (zoneFilter == zone) null else zone) },
+                                    label = { Text(zone) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            items(plants, key = { it.id }) { plant ->
+                val selected = plant.id == selectedPlantId
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelectPlant(plant.id) },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                    ),
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = if (selected) 3.dp else 1.dp,
+                    ),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = plant.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            )
+                            SuggestionChip(
+                                onClick = { onSelectPlant(plant.id) },
+                                label = { Text(plant.generation) },
+                            )
+                        }
+                        Text(
+                            text = "${plant.locationZone}  •  ${plant.potSize}  •  ${plant.status}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "QR: ${plant.qrSlug}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
                     }
                 }
             }

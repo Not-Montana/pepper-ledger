@@ -1,12 +1,15 @@
 package com.pepperledger.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -35,7 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pepperledger.app.BuildConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +59,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     var showAddCross by remember { mutableStateOf(false) }
     var showExportMenu by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var showDetailOnCompact by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.statusMessage) {
         state.statusMessage?.let { msg ->
@@ -62,114 +68,186 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text("Pepper Ledger  •  Breeding & Phenotype Log  (v${com.pepperledger.app.BuildConfig.VERSION_NAME})")
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                actions = {
-                    IconButton(onClick = { showQrScanner = true }) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Plant QR")
-                    }
-                    IconButton(onClick = { viewModel.generateAndPrintQrSheet(context, shareInstead = false) }) {
-                        Icon(Icons.Default.Print, contentDescription = "Print QR Label Sheet")
-                    }
-                    Box {
-                        IconButton(onClick = { showExportMenu = true }) {
-                            Icon(Icons.Default.Download, contentDescription = "Export & Share")
-                        }
-                        DropdownMenu(
-                            expanded = showExportMenu,
-                            onDismissRequest = { showExportMenu = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Print QR Labels (PDF)") },
-                                leadingIcon = { Icon(Icons.Default.Print, null) },
-                                onClick = {
-                                    showExportMenu = false
-                                    viewModel.generateAndPrintQrSheet(context, shareInstead = false)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Share QR Labels (PDF)") },
-                                leadingIcon = { Icon(Icons.Default.Share, null) },
-                                onClick = {
-                                    showExportMenu = false
-                                    viewModel.generateAndPrintQrSheet(context, shareInstead = true)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Export Full Backup (JSON)") },
-                                leadingIcon = { Icon(Icons.Default.Download, null) },
-                                onClick = {
-                                    showExportMenu = false
-                                    viewModel.exportAndShareJson(context)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Export Full Backup (CSV)") },
-                                leadingIcon = { Icon(Icons.Default.Download, null) },
-                                onClick = {
-                                    showExportMenu = false
-                                    viewModel.exportAndShareCsv(context)
-                                },
-                            )
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text("Check for Updates") },
-                                leadingIcon = { Icon(Icons.Default.SystemUpdate, null) },
-                                onClick = {
-                                    showExportMenu = false
-                                    showUpdateDialog = true
-                                },
-                            )
-                        }
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            PlantListPane(
-                plants = state.plants,
-                selectedPlantId = state.selectedPlant?.id,
-                searchQuery = state.searchQuery,
-                generationFilter = state.generationFilter,
-                zoneFilter = state.zoneFilter,
-                availableZones = state.availableZones,
-                onSearchChange = viewModel::setSearchQuery,
-                onGenerationFilterChange = viewModel::setGenerationFilter,
-                onZoneFilterChange = viewModel::setZoneFilter,
-                onSelectPlant = viewModel::selectPlant,
-                onScanQrClick = { showQrScanner = true },
-                onAddPlantClick = { showAddPlant = true },
-                modifier = Modifier.width(360.dp),
-            )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isCompact = maxWidth < 700.dp
 
-            VerticalDivider(modifier = Modifier.fillMaxHeight())
+        BackHandler(enabled = isCompact && showDetailOnCompact) {
+            showDetailOnCompact = false
+        }
 
-            PlantDetailPane(
-                state = state,
-                onSelectTab = viewModel::selectTab,
-                onOpenPodCamera = { id -> cameraTargetPlantId = id },
-                onAddPhenotypeClick = { id -> phenotypePlantId = id },
-                onAddCareClick = { id -> carePlantId = id },
-                onAddSeedLotClick = { id -> seedPlantId = id },
-                onAddHarvestClick = { id -> harvestPlantId = id },
-                onAddCrossClick = { showAddCross = true },
-                modifier = Modifier.weight(1f),
-            )
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    navigationIcon = {
+                        if (isCompact && showDetailOnCompact) {
+                            IconButton(onClick = { showDetailOnCompact = false }) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Back to plants",
+                                )
+                            }
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = if (isCompact) {
+                                "Pepper Ledger (v${BuildConfig.VERSION_NAME})"
+                            } else {
+                                "Pepper Ledger  •  Breeding & Phenotype Log  (v${BuildConfig.VERSION_NAME})"
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    actions = {
+                        IconButton(onClick = { showQrScanner = true }) {
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Plant QR")
+                        }
+                        if (!isCompact) {
+                            IconButton(onClick = { viewModel.generateAndPrintQrSheet(context, shareInstead = false) }) {
+                                Icon(Icons.Default.Print, contentDescription = "Print QR Label Sheet")
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { showExportMenu = true }) {
+                                Icon(Icons.Default.Download, contentDescription = "Export & Share")
+                            }
+                            DropdownMenu(
+                                expanded = showExportMenu,
+                                onDismissRequest = { showExportMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Print QR Labels (PDF)") },
+                                    leadingIcon = { Icon(Icons.Default.Print, null) },
+                                    onClick = {
+                                        showExportMenu = false
+                                        viewModel.generateAndPrintQrSheet(context, shareInstead = false)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Share QR Labels (PDF)") },
+                                    leadingIcon = { Icon(Icons.Default.Share, null) },
+                                    onClick = {
+                                        showExportMenu = false
+                                        viewModel.generateAndPrintQrSheet(context, shareInstead = true)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Export Full Backup (JSON)") },
+                                    leadingIcon = { Icon(Icons.Default.Download, null) },
+                                    onClick = {
+                                        showExportMenu = false
+                                        viewModel.exportAndShareJson(context)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Export Full Backup (CSV)") },
+                                    leadingIcon = { Icon(Icons.Default.Download, null) },
+                                    onClick = {
+                                        showExportMenu = false
+                                        viewModel.exportAndShareCsv(context)
+                                    },
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text("Check for Updates") },
+                                    leadingIcon = { Icon(Icons.Default.SystemUpdate, null) },
+                                    onClick = {
+                                        showExportMenu = false
+                                        showUpdateDialog = true
+                                    },
+                                )
+                            }
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            if (isCompact) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    if (showDetailOnCompact && state.selectedPlant != null) {
+                        PlantDetailPane(
+                            state = state,
+                            isCompact = true,
+                            onSelectTab = viewModel::selectTab,
+                            onOpenPodCamera = { id -> cameraTargetPlantId = id },
+                            onAddPhenotypeClick = { id -> phenotypePlantId = id },
+                            onAddCareClick = { id -> carePlantId = id },
+                            onAddSeedLotClick = { id -> seedPlantId = id },
+                            onAddHarvestClick = { id -> harvestPlantId = id },
+                            onAddCrossClick = { showAddCross = true },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        PlantListPane(
+                            plants = state.plants,
+                            selectedPlantId = state.selectedPlant?.id,
+                            searchQuery = state.searchQuery,
+                            generationFilter = state.generationFilter,
+                            zoneFilter = state.zoneFilter,
+                            availableZones = state.availableZones,
+                            onSearchChange = viewModel::setSearchQuery,
+                            onGenerationFilterChange = viewModel::setGenerationFilter,
+                            onZoneFilterChange = viewModel::setZoneFilter,
+                            onSelectPlant = { id ->
+                                viewModel.selectPlant(id)
+                                showDetailOnCompact = true
+                            },
+                            onScanQrClick = { showQrScanner = true },
+                            onAddPlantClick = { showAddPlant = true },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    PlantListPane(
+                        plants = state.plants,
+                        selectedPlantId = state.selectedPlant?.id,
+                        searchQuery = state.searchQuery,
+                        generationFilter = state.generationFilter,
+                        zoneFilter = state.zoneFilter,
+                        availableZones = state.availableZones,
+                        onSearchChange = viewModel::setSearchQuery,
+                        onGenerationFilterChange = viewModel::setGenerationFilter,
+                        onZoneFilterChange = viewModel::setZoneFilter,
+                        onSelectPlant = viewModel::selectPlant,
+                        onScanQrClick = { showQrScanner = true },
+                        onAddPlantClick = { showAddPlant = true },
+                        modifier = Modifier.width(360.dp),
+                    )
+
+                    VerticalDivider(modifier = Modifier.fillMaxHeight())
+
+                    PlantDetailPane(
+                        state = state,
+                        isCompact = false,
+                        onSelectTab = viewModel::selectTab,
+                        onOpenPodCamera = { id -> cameraTargetPlantId = id },
+                        onAddPhenotypeClick = { id -> phenotypePlantId = id },
+                        onAddCareClick = { id -> carePlantId = id },
+                        onAddSeedLotClick = { id -> seedPlantId = id },
+                        onAddHarvestClick = { id -> harvestPlantId = id },
+                        onAddCrossClick = { showAddCross = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
 
@@ -178,6 +256,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
             onQrDetected = { slug ->
                 showQrScanner = false
                 viewModel.handleQrScanned(slug)
+                showDetailOnCompact = true
             },
             onDismiss = { showQrScanner = false },
         )

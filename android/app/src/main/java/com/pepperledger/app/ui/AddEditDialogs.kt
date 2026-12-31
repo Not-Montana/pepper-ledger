@@ -3,6 +3,8 @@ package com.pepperledger.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -32,7 +34,10 @@ fun AddPlantDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Plant") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(label, { label = it }, label = { Text("Label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(generation, { generation = it }, label = { Text("Generation (OP, F1–F8)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(potSize, { potSize = it }, label = { Text("Pot Size") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -65,7 +70,10 @@ fun AddPhenotypeDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Pod Phenotype") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(colors, { colors = it }, label = { Text("Color Transitions") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(shape, { shape = it }, label = { Text("Pod Shape") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(heat, { heat = it }, label = { Text("Heat (1–10)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -97,7 +105,10 @@ fun AddCareLogDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log Care / Environment ($defaultZone)") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(logType, { logType = it }, label = { Text("Type") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(temp, { temp = it }, label = { Text("Temp °C") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(rh, { rh = it }, label = { Text("Humidity %") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -133,7 +144,10 @@ fun AddSeedLotDialog(
         onDismissRequest = onDismiss,
         title = { Text("New Seed Lot") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(lotCode, { lotCode = it }, label = { Text("Lot Code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(gen, { gen = it }, label = { Text("Generation") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(isolation, { isolation = it }, label = { Text("Isolation Method") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -167,7 +181,10 @@ fun AddHarvestDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log Harvest / Sauce Batch") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(code, { code = it }, label = { Text("Batch Code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(type, { type = it }, label = { Text("Type (harvest / fermented_sauce / powder)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(pods, { pods = it }, label = { Text("Pod Count") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -200,7 +217,10 @@ fun AddCrossDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log Cross Event") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(code, { code = it }, label = { Text("Cross Code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(targetGen, { targetGen = it }, label = { Text("Target Generation (F1–F8)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(blossomTag, { blossomTag = it }, label = { Text("Blossom Tag") }, singleLine = true, modifier = Modifier.fillMaxWidth())
