@@ -66,7 +66,9 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Pepper Ledger  •  Breeding & Phenotype Log") },
+                title = {
+                    Text("Pepper Ledger  •  Breeding & Phenotype Log  (v${com.pepperledger.app.BuildConfig.VERSION_NAME})")
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
