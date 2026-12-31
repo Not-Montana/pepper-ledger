@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pepperledger.app.BuildConfig
+import com.pepperledger.app.util.AppUpdater
+import com.pepperledger.app.util.ReleaseInfo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,7 +61,20 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     var showAddCross by remember { mutableStateOf(false) }
     var showExportMenu by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var startupUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
     var showDetailOnCompact by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val latest = AppUpdater.checkLatestRelease()
+            if (latest?.isNewer == true) {
+                startupUpdate = latest
+                showUpdateDialog = true
+            }
+        } catch (_: Exception) {
+            // Stay silent when offline or if GitHub is unreachable at startup.
+        }
+    }
 
     LaunchedEffect(state.statusMessage) {
         state.statusMessage?.let { msg ->
@@ -335,6 +350,12 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     }
 
     if (showUpdateDialog) {
-        UpdateDialog(onDismiss = { showUpdateDialog = false })
+        UpdateDialog(
+            initialRelease = startupUpdate,
+            onDismiss = {
+                showUpdateDialog = false
+                startupUpdate = null
+            },
+        )
     }
 }

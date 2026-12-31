@@ -39,12 +39,19 @@ private sealed interface UpdateState {
 }
 
 @Composable
-fun UpdateDialog(onDismiss: () -> Unit) {
+fun UpdateDialog(
+    onDismiss: () -> Unit,
+    initialRelease: ReleaseInfo? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentVersion = remember { AppUpdater.currentVersionName() }
 
-    var updateState by remember { mutableStateOf<UpdateState>(UpdateState.Checking) }
+    var updateState by remember(initialRelease) {
+        mutableStateOf<UpdateState>(
+            if (initialRelease != null) UpdateState.Available(initialRelease) else UpdateState.Checking,
+        )
+    }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
 
     fun runCheck() {
@@ -89,8 +96,10 @@ fun UpdateDialog(onDismiss: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) {
-        runCheck()
+    LaunchedEffect(initialRelease) {
+        if (initialRelease == null) {
+            runCheck()
+        }
     }
 
     val canDismiss = updateState !is UpdateState.Downloading
