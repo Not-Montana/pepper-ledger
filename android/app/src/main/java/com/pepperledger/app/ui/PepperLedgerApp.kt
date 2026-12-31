@@ -11,9 +11,11 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +53,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     var harvestPlantId by remember { mutableStateOf<Long?>(null) }
     var showAddCross by remember { mutableStateOf(false) }
     var showExportMenu by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.statusMessage) {
         state.statusMessage?.let { msg ->
@@ -114,6 +117,15 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                                 onClick = {
                                     showExportMenu = false
                                     viewModel.exportAndShareCsv(context)
+                                },
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("Check for Updates") },
+                                leadingIcon = { Icon(Icons.Default.SystemUpdate, null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    showUpdateDialog = true
                                 },
                             )
                         }
@@ -239,5 +251,9 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
             },
             onDismiss = { showAddCross = false },
         )
+    }
+
+    if (showUpdateDialog) {
+        UpdateDialog(onDismiss = { showUpdateDialog = false })
     }
 }

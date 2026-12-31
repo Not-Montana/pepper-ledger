@@ -3,4 +3,5 @@
     <files-path name="exports" path="exports/" />
     <files-path name="pod_photos" path="pod_photos/" />
     <cache-path name="cache_exports" path="exports/" />
+    <cache-path name="updates" path="updates/" />
 </paths>
