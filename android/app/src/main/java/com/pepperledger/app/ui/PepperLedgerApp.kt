@@ -95,7 +95,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isCompact = maxWidth < 700.dp
+        val isCompact = maxWidth < 700.dp || maxHeight > maxWidth
 
         BackHandler(enabled = isCompact && showDetailOnCompact) {
             showDetailOnCompact = false
