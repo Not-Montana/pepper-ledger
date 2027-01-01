@@ -27,11 +27,14 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -76,6 +79,7 @@ fun PlantListPane(
     onScanQrClick: () -> Unit,
     onSmartAddClick: () -> Unit = {},
     onAddPlantClick: () -> Unit,
+    onLoadDemoClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val varietyMap = varieties.associateBy { it.id }
@@ -207,6 +211,81 @@ fun PlantListPane(
                                     onClick = { onZoneFilterChange(if (zoneFilter == zone) null else zone) },
                                     useEmerald = true,
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (plants.isEmpty()) {
+                item(key = "empty") {
+                    val hasFilters = searchQuery.isNotBlank() || generationFilter != null || zoneFilter != null
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MossCard,
+                        border = BorderStroke(1.dp, HairlineBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = HabaneroEmber,
+                                modifier = Modifier.size(32.dp),
+                            )
+                            Text(
+                                text = if (hasFilters) "No matching plants" else "Your ledger is empty",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary,
+                            )
+                            Text(
+                                text = if (hasFilters) {
+                                    "Try clearing your search or filters."
+                                } else {
+                                    "Add your first pepper manually, scan a seed pouch with Gemini, or load sample plants to explore."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkMuted,
+                            )
+                            if (!hasFilters) {
+                                Button(
+                                    onClick = onSmartAddClick,
+                                    colors = ButtonDefaults.buttonColors(containerColor = HabaneroEmber),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Smart Add (Scan Packet)")
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onAddPlantClick,
+                                        border = BorderStroke(1.dp, GrowEmerald.copy(alpha = 0.7f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GrowEmerald),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text("Add Plant")
+                                    }
+                                    OutlinedButton(
+                                        onClick = onLoadDemoClick,
+                                        border = BorderStroke(1.dp, HairlineBorder),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = InkMuted),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text("Load Demo")
+                                    }
+                                }
                             }
                         }
                     }

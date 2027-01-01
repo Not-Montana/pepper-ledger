@@ -110,6 +110,17 @@ class PepperRepository(context: Context) {
     fun exportPlantsCsv(): String = db.exportPlantsCsv()
     fun exportFullCsv(): String = db.exportFullCsv()
 
+    fun clearAllData() {
+        listGerminationBatches().forEach { deleteGerminationBatch(it.id) }
+        listPodPhenotypes().forEach { deletePodPhenotype(it.id) }
+        listCareLogs().forEach { deleteCareLog(it.id) }
+        listHarvestBatches().forEach { deleteHarvestBatch(it.id) }
+        listSeedLots().forEach { deleteSeedLot(it.id) }
+        listPlants().forEach { deletePlant(it.id) }
+        listCrossEvents().forEach { deleteCrossEvent(it.id) }
+        listVarieties().forEach { deleteVariety(it.id) }
+    }
+
     fun seedDemoDataIfEmpty() {
         if (listVarieties().isNotEmpty() || listPlants().isNotEmpty()) return
 

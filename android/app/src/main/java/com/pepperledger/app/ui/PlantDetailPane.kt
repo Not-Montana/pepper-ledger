@@ -27,11 +27,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Grain
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +47,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,6 +106,12 @@ fun PlantDetailPane(
     onAddSeedLotClick: (Long) -> Unit,
     onAddHarvestClick: (Long) -> Unit,
     onAddCrossClick: () -> Unit,
+    onDeletePlant: (Long) -> Unit = {},
+    onDeletePhenotype: (Long, Long) -> Unit = { _, _ -> },
+    onDeleteSeedLot: (Long) -> Unit = {},
+    onDeleteCareLog: (Long, Long) -> Unit = { _, _ -> },
+    onDeleteHarvest: (Long, Long) -> Unit = { _, _ -> },
+    onDeleteCross: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val plant = state.selectedPlant
@@ -125,6 +134,7 @@ fun PlantDetailPane(
 
     val variety = plant.varietyId?.let { vid -> state.varieties.firstOrNull { it.id == vid } }
     val cross = plant.crossEventId?.let { cid -> state.crossEvents.firstOrNull { it.id == cid } }
+    var confirmAction by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
 
     Column(
         modifier = modifier
@@ -161,7 +171,7 @@ fun PlantDetailPane(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 IconButton(onClick = onAskGeminiClick) {
                     Icon(
                         Icons.Default.AutoAwesome,
@@ -169,12 +179,23 @@ fun PlantDetailPane(
                         tint = GrowEmerald,
                     )
                 }
+                IconButton(
+                    onClick = {
+                        confirmAction = "Delete plant \"${plant.label}\"?" to { onDeletePlant(plant.id) }
+                    },
+                ) {
+                    Icon(
+                        Icons.Default.DeleteOutline,
+                        contentDescription = "Delete plant",
+                        tint = ScovilleCrimson.copy(alpha = 0.85f),
+                    )
+                }
                 OutlinedButton(
                     onClick = { onOpenPodCamera(plant.id) },
                     border = BorderStroke(1.dp, HabaneroEmber.copy(alpha = 0.7f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = HabaneroEmber),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = if (isCompact) 12.dp else 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = if (isCompact) 10.dp else 14.dp, vertical = 8.dp),
                 ) {
                     Icon(Icons.Default.CameraAlt, contentDescription = "Pod Photo", modifier = Modifier.size(18.dp))
                     if (!isCompact) {
@@ -238,25 +259,65 @@ fun PlantDetailPane(
                     phenotypes = state.podPhenotypes,
                     onAddPhenotypeClick = onAddPhenotypeClick,
                     onOpenPodCamera = onOpenPodCamera,
+                    onDeletePhenotype = { pod ->
+                        confirmAction = "Delete pod observation from ${pod.recordedDate}?" to {
+                            onDeletePhenotype(pod.id, plant.id)
+                        }
+                    },
                 )
                 DetailTab.SEEDS -> SeedsTab(
                     plantId = plant.id,
                     seedLots = state.seedLots,
                     germinationBatches = state.germinationBatches,
                     onAddSeedLotClick = onAddSeedLotClick,
+                    onDeleteSeedLot = { lot ->
+                        confirmAction = "Delete seed lot \"${lot.lotCode}\"?" to {
+                            onDeleteSeedLot(lot.id)
+                        }
+                    },
                 )
                 DetailTab.CARE -> CareTab(
                     plantId = plant.id,
                     logs = state.careLogs,
                     onAddCareClick = onAddCareClick,
+                    onDeleteCareLog = { log ->
+                        confirmAction = "Delete ${log.logType} log?" to {
+                            onDeleteCareLog(log.id, plant.id)
+                        }
+                    },
                 )
                 DetailTab.HARVEST -> HarvestTab(
                     plantId = plant.id,
                     batches = state.harvestBatches,
                     onAddHarvestClick = onAddHarvestClick,
+                    onDeleteHarvest = { batch ->
+                        confirmAction = "Delete harvest batch \"${batch.batchCode}\"?" to {
+                            onDeleteHarvest(batch.id, plant.id)
+                        }
+                    },
                 )
             }
         }
+    }
+
+    confirmAction?.let { (message, action) ->
+        AlertDialog(
+            onDismissRequest = { confirmAction = null },
+            title = { Text("Confirm Delete") },
+            text = { Text(message) },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = ScovilleCrimson),
+                    onClick = {
+                        confirmAction = null
+                        action()
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAction = null }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -659,6 +720,7 @@ private fun PhenotypesTab(
     phenotypes: List<PodPhenotype>,
     onAddPhenotypeClick: (Long) -> Unit,
     onOpenPodCamera: (Long) -> Unit,
+    onDeletePhenotype: (PodPhenotype) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FlowRow(
@@ -691,7 +753,14 @@ private fun PhenotypesTab(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(phenotypes, key = { it.id }) { pod ->
-                InfoCard("Pod Observation • ${pod.recordedDate}") {
+                InfoCard(
+                    title = "Pod Observation • ${pod.recordedDate}",
+                    action = {
+                        IconButton(onClick = { onDeletePhenotype(pod) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ScovilleCrimson.copy(alpha = 0.8f))
+                        }
+                    },
+                ) {
                     Text("Color transitions: ${pod.colorTransitions}", color = InkPrimary)
                     Text("Shape: ${pod.shape}  •  Heat: ${pod.heatRating110 ?: "-"}/10", color = InkMuted)
                     if (pod.flavorNotes.isNotBlank()) Text("Flavor: ${pod.flavorNotes}", color = InkMuted)
@@ -722,6 +791,7 @@ private fun SeedsTab(
     seedLots: List<SeedLot>,
     germinationBatches: List<GerminationBatch>,
     onAddSeedLotClick: (Long) -> Unit,
+    onDeleteSeedLot: (SeedLot) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
@@ -740,7 +810,14 @@ private fun SeedsTab(
         ) {
             items(seedLots, key = { it.id }) { lot ->
                 val batches = germinationBatches.filter { it.seedLotId == lot.id }
-                InfoCard("Lot ${lot.lotCode} (${lot.generation})") {
+                InfoCard(
+                    title = "Lot ${lot.lotCode} (${lot.generation})",
+                    action = {
+                        IconButton(onClick = { onDeleteSeedLot(lot) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ScovilleCrimson.copy(alpha = 0.8f))
+                        }
+                    },
+                ) {
                     Text("Count: ${lot.seedCount} • Isolation: ${lot.isolationMethod} • Storage: ${lot.storageLocation}", color = InkPrimary)
                     if (lot.viabilityPct != null) Text("Viability: ${lot.viabilityPct}%", color = GrowEmerald)
                     batches.forEach { b ->
@@ -760,6 +837,7 @@ private fun CareTab(
     plantId: Long,
     logs: List<CareAndEnvironmentLog>,
     onAddCareClick: (Long) -> Unit,
+    onDeleteCareLog: (CareAndEnvironmentLog) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
@@ -777,7 +855,14 @@ private fun CareTab(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(logs, key = { it.id }) { log ->
-                InfoCard("${log.logType.uppercase()} • ${log.loggedAt.take(16)}") {
+                InfoCard(
+                    title = "${log.logType.uppercase()} • ${log.loggedAt.take(16)}",
+                    action = {
+                        IconButton(onClick = { onDeleteCareLog(log) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ScovilleCrimson.copy(alpha = 0.8f))
+                        }
+                    },
+                ) {
                     Text(
                         "Temp: ${log.tempC ?: "-"}°C • RH: ${log.humidityPct ?: "-"}% • pH: ${log.ph ?: "-"} • EC: ${log.ecMs ?: "-"} mS",
                         color = InkPrimary,
@@ -795,6 +880,7 @@ private fun HarvestTab(
     plantId: Long,
     batches: List<HarvestAndSauceBatch>,
     onAddHarvestClick: (Long) -> Unit,
+    onDeleteHarvest: (HarvestAndSauceBatch) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
@@ -812,7 +898,14 @@ private fun HarvestTab(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(batches, key = { it.id }) { b ->
-                InfoCard("${b.batchCode} • ${b.batchType} (${b.harvestDate})") {
+                InfoCard(
+                    title = "${b.batchCode} • ${b.batchType} (${b.harvestDate})",
+                    action = {
+                        IconButton(onClick = { onDeleteHarvest(b) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ScovilleCrimson.copy(alpha = 0.8f))
+                        }
+                    },
+                ) {
                     Text("Pods: ${b.podCount} • Weight: ${b.weightGrams} g • Bottles: ${b.bottlesYielded ?: "-"}", color = InkPrimary)
                     if (b.finalPh != null) Text("Final pH: ${b.finalPh} • Ferment: ${b.fermentationDays ?: 0} days", color = GrowEmerald)
                     if (b.ingredients.isNotBlank()) Text("Ingredients: ${b.ingredients}", color = InkMuted)

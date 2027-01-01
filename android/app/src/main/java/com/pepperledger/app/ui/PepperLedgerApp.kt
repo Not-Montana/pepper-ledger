@@ -14,12 +14,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
@@ -53,6 +59,7 @@ import com.pepperledger.app.ui.theme.HabaneroEmber
 import com.pepperledger.app.ui.theme.HairlineBorder
 import com.pepperledger.app.ui.theme.InkPrimary
 import com.pepperledger.app.ui.theme.ObsidianBg
+import com.pepperledger.app.ui.theme.ScovilleCrimson
 import com.pepperledger.app.util.AppUpdater
 import com.pepperledger.app.util.ReleaseInfo
 
@@ -77,6 +84,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     var showGeminiSettings by remember { mutableStateOf(false) }
     var showAskGemini by remember { mutableStateOf(false) }
     var showSmartAdd by remember { mutableStateOf(false) }
+    var showClearAllConfirm by remember { mutableStateOf(false) }
     var showDetailOnCompact by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -203,6 +211,23 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                                     )
                                     HorizontalDivider(color = HairlineBorder)
                                     DropdownMenuItem(
+                                        text = { Text("Load Demo Data") },
+                                        leadingIcon = { Icon(Icons.Default.Science, null) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            viewModel.loadDemoData()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Clear All Data", color = ScovilleCrimson) },
+                                        leadingIcon = { Icon(Icons.Default.DeleteOutline, null, tint = ScovilleCrimson) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            showClearAllConfirm = true
+                                        },
+                                    )
+                                    HorizontalDivider(color = HairlineBorder)
+                                    DropdownMenuItem(
                                         text = { Text("AI Settings (Gemini)") },
                                         leadingIcon = { Icon(Icons.Default.AutoAwesome, null) },
                                         onClick = {
@@ -239,12 +264,21 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                             isCompact = true,
                             onSelectTab = viewModel::selectTab,
                             onOpenPodCamera = { id -> cameraTargetPlantId = id },
-                        onAskGeminiClick = { showAskGemini = true },
+                            onAskGeminiClick = { showAskGemini = true },
                             onAddPhenotypeClick = { id -> phenotypePlantId = id },
                             onAddCareClick = { id -> carePlantId = id },
                             onAddSeedLotClick = { id -> seedPlantId = id },
                             onAddHarvestClick = { id -> harvestPlantId = id },
                             onAddCrossClick = { showAddCross = true },
+                            onDeletePlant = { id ->
+                                viewModel.deletePlant(id)
+                                showDetailOnCompact = false
+                            },
+                            onDeletePhenotype = viewModel::deletePodPhenotype,
+                            onDeleteSeedLot = viewModel::deleteSeedLot,
+                            onDeleteCareLog = viewModel::deleteCareLog,
+                            onDeleteHarvest = viewModel::deleteHarvestBatch,
+                            onDeleteCross = viewModel::deleteCrossEvent,
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
@@ -264,8 +298,9 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                                 showDetailOnCompact = true
                             },
                             onScanQrClick = { showQrScanner = true },
-                        onSmartAddClick = { showSmartAdd = true },
+                            onSmartAddClick = { showSmartAdd = true },
                             onAddPlantClick = { showAddPlant = true },
+                            onLoadDemoClick = viewModel::loadDemoData,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -291,6 +326,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                         onScanQrClick = { showQrScanner = true },
                         onSmartAddClick = { showSmartAdd = true },
                         onAddPlantClick = { showAddPlant = true },
+                        onLoadDemoClick = viewModel::loadDemoData,
                         modifier = Modifier.width(360.dp),
                     )
 
@@ -310,6 +346,12 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                         onAddSeedLotClick = { id -> seedPlantId = id },
                         onAddHarvestClick = { id -> harvestPlantId = id },
                         onAddCrossClick = { showAddCross = true },
+                        onDeletePlant = viewModel::deletePlant,
+                        onDeletePhenotype = viewModel::deletePodPhenotype,
+                        onDeleteSeedLot = viewModel::deleteSeedLot,
+                        onDeleteCareLog = viewModel::deleteCareLog,
+                        onDeleteHarvest = viewModel::deleteHarvestBatch,
+                        onDeleteCross = viewModel::deleteCrossEvent,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -466,6 +508,27 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                 showGeminiSettings = true
             },
             onDismiss = { showSmartAdd = false },
+        )
+    }
+
+    if (showClearAllConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearAllConfirm = false },
+            title = { Text("Clear All Data?") },
+            text = { Text("This will permanently delete all plants, varieties, crosses, pod logs, seed lots, care logs, and harvest batches from this device.") },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = ScovilleCrimson),
+                    onClick = {
+                        showClearAllConfirm = false
+                        showDetailOnCompact = false
+                        viewModel.clearAllData()
+                    },
+                ) { Text("Clear Everything") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllConfirm = false }) { Text("Cancel") }
+            },
         )
     }
 }

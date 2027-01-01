@@ -75,7 +75,6 @@ class PepperViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            repo.seedDemoDataIfEmpty()
             refreshAll()
         }
     }
@@ -519,6 +518,121 @@ class PepperViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun loadDemoData() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.seedDemoDataIfEmpty()
+            }.onSuccess {
+                refreshAll()
+                _state.update { it.copy(statusMessage = "Loaded demo data") }
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
+    fun clearAllData() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.clearAllData()
+            }.onSuccess {
+                _state.update {
+                    it.copy(
+                        selectedPlantId = null,
+                        generationFilter = null,
+                        zoneFilter = null,
+                        searchQuery = "",
+                        podPhenotypes = emptyList(),
+                        careLogs = emptyList(),
+                        harvestBatches = emptyList(),
+                        statusMessage = "Cleared all data",
+                    )
+                }
+                refreshAll()
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
+    fun deletePlant(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.deletePlant(id)
+            }.onSuccess {
+                _state.update { it.copy(statusMessage = "Deleted plant") }
+                refreshAll()
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
+    fun deletePodPhenotype(id: Long, plantId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.deletePodPhenotype(id)
+            }.onSuccess {
+                reloadPlantDetails(plantId)
+                _state.update { it.copy(statusMessage = "Deleted pod observation") }
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
+    fun deleteSeedLot(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.deleteSeedLot(id)
+            }.onSuccess {
+                refreshAll()
+                _state.update { it.copy(statusMessage = "Deleted seed lot") }
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
+    fun deleteCareLog(id: Long, plantId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.deleteCareLog(id)
+            }.onSuccess {
+                reloadPlantDetails(plantId)
+                _state.update { it.copy(statusMessage = "Deleted care log") }
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
+    fun deleteHarvestBatch(id: Long, plantId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.deleteHarvestBatch(id)
+            }.onSuccess {
+                reloadPlantDetails(plantId)
+                _state.update { it.copy(statusMessage = "Deleted harvest batch") }
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
+    fun deleteCrossEvent(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.deleteCrossEvent(id)
+            }.onSuccess {
+                refreshAll()
+                _state.update { it.copy(statusMessage = "Deleted cross event") }
+            }.onFailure { err ->
+                _state.update { it.copy(statusMessage = "Error: ${err.message}") }
+            }
+        }
+    }
+
     private fun refreshAll(preferredPlantId: Long? = null) {
         val s = _state.value
         val varieties = repo.listVarieties()
@@ -540,6 +654,9 @@ class PepperViewModel(application: Application) : AndroidViewModel(application) 
                 seedLots = seedLots,
                 germinationBatches = germBatches,
                 selectedPlantId = selectedId,
+                podPhenotypes = if (selectedId == null) emptyList() else it.podPhenotypes,
+                careLogs = if (selectedId == null) emptyList() else it.careLogs,
+                harvestBatches = if (selectedId == null) emptyList() else it.harvestBatches,
             )
         }
         if (selectedId != null) {
