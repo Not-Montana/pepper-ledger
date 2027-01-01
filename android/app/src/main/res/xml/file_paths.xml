@@ -4,4 +4,5 @@
     <files-path name="pod_photos" path="pod_photos/" />
     <cache-path name="cache_exports" path="exports/" />
     <cache-path name="updates" path="updates/" />
+    <cache-path name="ai_scans" path="ai_scans/" />
 </paths>

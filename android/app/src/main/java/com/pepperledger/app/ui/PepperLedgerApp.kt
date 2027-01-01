@@ -76,6 +76,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     var startupUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
     var showGeminiSettings by remember { mutableStateOf(false) }
     var showAskGemini by remember { mutableStateOf(false) }
+    var showSmartAdd by remember { mutableStateOf(false) }
     var showDetailOnCompact by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -263,6 +264,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                                 showDetailOnCompact = true
                             },
                             onScanQrClick = { showQrScanner = true },
+                        onSmartAddClick = { showSmartAdd = true },
                             onAddPlantClick = { showAddPlant = true },
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -287,6 +289,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                         onZoneFilterChange = viewModel::setZoneFilter,
                         onSelectPlant = viewModel::selectPlant,
                         onScanQrClick = { showQrScanner = true },
+                        onSmartAddClick = { showSmartAdd = true },
                         onAddPlantClick = { showAddPlant = true },
                         modifier = Modifier.width(360.dp),
                     )
@@ -440,5 +443,29 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                 onDismiss = { showAskGemini = false },
             )
         }
+    }
+
+    if (showSmartAdd) {
+        SmartAddPlantDialog(
+            onSave = { label, gen, pot, zone, notes, status, variety ->
+                showSmartAdd = false
+                viewModel.addPlant(
+                    label = label,
+                    generation = gen,
+                    potSize = pot,
+                    zone = zone,
+                    qrSlug = "",
+                    notes = notes,
+                    status = status,
+                    catalogPepper = variety,
+                )
+                showDetailOnCompact = true
+            },
+            onOpenSettings = {
+                showSmartAdd = false
+                showGeminiSettings = true
+            },
+            onDismiss = { showSmartAdd = false },
+        )
     }
 }

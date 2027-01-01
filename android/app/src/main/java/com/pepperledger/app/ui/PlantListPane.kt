@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
@@ -73,6 +74,7 @@ fun PlantListPane(
     onZoneFilterChange: (String?) -> Unit,
     onSelectPlant: (Long) -> Unit,
     onScanQrClick: () -> Unit,
+    onSmartAddClick: () -> Unit = {},
     onAddPlantClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -117,6 +119,13 @@ fun PlantListPane(
                             }
                         }
                         Row {
+                            IconButton(onClick = onSmartAddClick) {
+                                Icon(
+                                    Icons.Default.AutoAwesome,
+                                    contentDescription = "Smart Add (Scan Seed Packet)",
+                                    tint = GrowEmerald,
+                                )
+                            }
                             IconButton(onClick = onScanQrClick) {
                                 Icon(
                                     Icons.Default.QrCodeScanner,

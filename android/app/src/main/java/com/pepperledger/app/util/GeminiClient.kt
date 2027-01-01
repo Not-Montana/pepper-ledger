@@ -48,6 +48,7 @@ object GeminiClient {
         model: String,
         prompt: String,
         imageFile: File? = null,
+        jsonMode: Boolean = false,
     ): String = withContext(Dispatchers.IO) {
         val cleanKey = apiKey.trim()
         if (cleanKey.isEmpty()) {
@@ -76,7 +77,14 @@ object GeminiClient {
         val payload = JSONObject().put(
             "contents",
             JSONArray().put(JSONObject().put("parts", parts)),
-        )
+        ).apply {
+            if (jsonMode) {
+                put(
+                    "generationConfig",
+                    JSONObject().put("responseMimeType", "application/json"),
+                )
+            }
+        }
 
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
