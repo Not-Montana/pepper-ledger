@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Print
@@ -73,6 +74,8 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
     var showExportMenu by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var startupUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var showGeminiSettings by remember { mutableStateOf(false) }
+    var showAskGemini by remember { mutableStateOf(false) }
     var showDetailOnCompact by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -199,6 +202,14 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                                     )
                                     HorizontalDivider(color = HairlineBorder)
                                     DropdownMenuItem(
+                                        text = { Text("AI Settings (Gemini)") },
+                                        leadingIcon = { Icon(Icons.Default.AutoAwesome, null) },
+                                        onClick = {
+                                            showExportMenu = false
+                                            showGeminiSettings = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text("Check for Updates") },
                                         leadingIcon = { Icon(Icons.Default.SystemUpdate, null) },
                                         onClick = {
@@ -227,6 +238,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                             isCompact = true,
                             onSelectTab = viewModel::selectTab,
                             onOpenPodCamera = { id -> cameraTargetPlantId = id },
+                        onAskGeminiClick = { showAskGemini = true },
                             onAddPhenotypeClick = { id -> phenotypePlantId = id },
                             onAddCareClick = { id -> carePlantId = id },
                             onAddSeedLotClick = { id -> seedPlantId = id },
@@ -289,6 +301,7 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                         isCompact = false,
                         onSelectTab = viewModel::selectTab,
                         onOpenPodCamera = { id -> cameraTargetPlantId = id },
+                        onAskGeminiClick = { showAskGemini = true },
                         onAddPhenotypeClick = { id -> phenotypePlantId = id },
                         onAddCareClick = { id -> carePlantId = id },
                         onAddSeedLotClick = { id -> seedPlantId = id },
@@ -404,5 +417,28 @@ fun PepperLedgerApp(viewModel: PepperViewModel) {
                 startupUpdate = null
             },
         )
+    }
+
+    if (showGeminiSettings) {
+        GeminiSettingsDialog(
+            onSaved = { showGeminiSettings = false },
+            onDismiss = { showGeminiSettings = false },
+        )
+    }
+
+    if (showAskGemini) {
+        state.selectedPlant?.let { plant ->
+            val variety = plant.varietyId?.let { vid -> state.varieties.firstOrNull { it.id == vid } }
+            AskGeminiDialog(
+                plant = plant,
+                variety = variety,
+                phenotypes = state.podPhenotypes,
+                onOpenSettings = {
+                    showAskGemini = false
+                    showGeminiSettings = true
+                },
+                onDismiss = { showAskGemini = false },
+            )
+        }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Grain
@@ -35,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ScrollableTabRow
@@ -95,6 +97,7 @@ fun PlantDetailPane(
     isCompact: Boolean = false,
     onSelectTab: (DetailTab) -> Unit,
     onOpenPodCamera: (Long) -> Unit,
+    onAskGeminiClick: () -> Unit = {},
     onAddPhenotypeClick: (Long) -> Unit,
     onAddCareClick: (Long) -> Unit,
     onAddSeedLotClick: (Long) -> Unit,
@@ -158,17 +161,26 @@ fun PlantDetailPane(
                 )
             }
 
-            OutlinedButton(
-                onClick = { onOpenPodCamera(plant.id) },
-                border = BorderStroke(1.dp, HabaneroEmber.copy(alpha = 0.7f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = HabaneroEmber),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = if (isCompact) 12.dp else 14.dp, vertical = 8.dp),
-            ) {
-                Icon(Icons.Default.CameraAlt, contentDescription = "Pod Photo", modifier = Modifier.size(18.dp))
-                if (!isCompact) {
-                    Spacer(Modifier.size(6.dp))
-                    Text("Pod Photo")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(onClick = onAskGeminiClick) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = "Ask Gemini",
+                        tint = GrowEmerald,
+                    )
+                }
+                OutlinedButton(
+                    onClick = { onOpenPodCamera(plant.id) },
+                    border = BorderStroke(1.dp, HabaneroEmber.copy(alpha = 0.7f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = HabaneroEmber),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = if (isCompact) 12.dp else 14.dp, vertical = 8.dp),
+                ) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = "Pod Photo", modifier = Modifier.size(18.dp))
+                    if (!isCompact) {
+                        Spacer(Modifier.size(6.dp))
+                        Text("Pod Photo")
+                    }
                 }
             }
         }
